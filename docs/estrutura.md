@@ -1,12 +1,15 @@
 # Estrutura do código — Sleeve
 
 Mapa de onde fica cada coisa e por onde os dados passam. Atualizado a cada
-etapa (última revisão: Etapa 4).
+etapa (última revisão: Etapa 5).
 
 ## Pastas
 
 ```text
 App.tsx                      monta os Providers e o navegador
+server/                      backend (Etapa 5) — Node + Express
+├── index.js                 rotas: /auth/* e /reviews
+└── db.js                    lê/grava data.json, senha com hash, dados de exemplo
 src/
 ├── navigation/
 │   └── RootNavigator.tsx    todas as rotas; espera os dados carregarem
@@ -25,9 +28,11 @@ src/
 │   ├── ConfirmDialog.tsx       diálogo de confirmação (até 3 opções)
 │   └── ...                     botões, campos, chips, capa, cabeçalho
 ├── state/                   dados compartilhados entre telas (Context)
-│   ├── AuthContext.tsx         sessão
-│   ├── ReviewsContext.tsx      avaliações + rascunhos
+│   ├── AuthContext.tsx         sessão (login/cadastro no backend)
+│   ├── ReviewsContext.tsx      avaliações (backend) + rascunhos (aparelho)
 │   └── DiaryContext.tsx        escutas + "Quero ouvir" (Etapa 4)
+├── services/
+│   └── api.ts                  única função que faz HTTP para o backend (Etapa 5)
 ├── storage/                 acesso ao armazenamento do aparelho (Etapa 4)
 │   ├── storage.ts              chaves + loadJSON / saveJSON
 │   └── usePersistentState.ts   useState que grava no aparelho
@@ -44,7 +49,8 @@ docs/                        documentação de cada etapa
 
 Regra de separação: a **tela** decide o que mostrar e para onde ir, o
 **componente** decide como desenhar, o **state** guarda os dados, o
-**storage** grava e lê do aparelho, o **tema** guarda os valores visuais.
+**storage** grava e lê do aparelho, o **service** conversa com o servidor,
+o **tema** guarda os valores visuais.
 
 ## Ordem dos Providers (App.tsx)
 
@@ -71,6 +77,19 @@ AlbumDetailScreen   linha do tempo ganha "Ouviu de novo"
 ProfileScreen       contador de escutas e gráfico atualizados
 ```
 
+Exemplo com o backend: tocar em "Publicar" na Nova avaliação (Etapa 5).
+
+```text
+NewReviewScreen     handleSave → await addReview(albumId, verdict, texto)
+ReviewsContext      api('/reviews', { method: 'POST', token, body })
+api.ts              fetch → http://<ip-do-pc>:3333/reviews
+server/index.js     auth (token) → valida → push em data.reviews → save()
+                    ← 201 + avaliação criada (id, data, autor)
+ReviewsContext      setReviews(prev => [criada, ...prev]) → cache no aparelho
+NewReviewScreen     fecha e mostra "Avaliação publicada"
+                    (se o servidor recusar: aviso vermelho e a tela fica aberta)
+```
+
 E ao abrir o app:
 
 ```text
@@ -90,4 +109,7 @@ RootNavigator       espera auth, reviews e diary ficarem ready
 | Mudar o tempo de gravação do rascunho | `DRAFT_DELAY_MS` em `NewReviewScreen.tsx` |
 | Ver o que está gravado | web: ferramentas do navegador → Application → Local Storage |
 | Zerar os dados no celular | Configurações → "Apagar meus dados", ou desinstalar o app/limpar dados do Expo Go |
+| Nova rota no backend | `server/index.js` (`app.get/post/put/delete`) → função no context que chama `api(...)` |
+| Mudar a porta/endereço do servidor | `PORT` em `server/index.js` e em `src/services/api.ts`, ou `EXPO_PUBLIC_API_URL` no `.env` |
+| Zerar o banco do servidor | `npm --prefix server run reset` (apaga `server/data.json` e recria com os exemplos) |
 | Nova tela | tipo em `RootStackParamList` → arquivo em `screens/` → `Stack.Screen` no `RootNavigator` |

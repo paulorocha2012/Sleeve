@@ -18,32 +18,42 @@ em texto escrita por quem avaliou.
 
 - **Mobile**: React Native (Expo) + TypeScript, React Navigation
   (native-stack + bottom-tabs).
-- **Backend**: Supabase (PostgreSQL + Auth) — previsto para uma etapa
-  futura; ainda não integrado.
+- **Backend** (Etapa 5): servidor próprio em **Node.js + Express**
+  (pasta `server/`), com os dados num arquivo JSON. Cuida das contas
+  (senha conferida no servidor) e das avaliações de todos os usuários.
 - **APIs externas**: MusicBrainz (metadados) e Cover Art Archive (capas) —
   previstas para uma etapa futura; hoje a interface usa um catálogo mock.
-- **Persistência local**: AsyncStorage (Etapa 4) — sessão, avaliações,
-  rascunhos, escutas e lista "Quero ouvir" ficam salvos no aparelho.
+- **Persistência local**: AsyncStorage (Etapa 4) — sessão, rascunhos,
+  escutas, lista "Quero ouvir" e cache do feed ficam salvos no aparelho.
 
 Detalhes e justificativas técnicas completas em
 [`docs/proposta.md`](docs/proposta.md), [`docs/arquitetura.md`](docs/arquitetura.md)
 e, para o que foi implementado em cada etapa, em
 [`docs/etapa-02.md`](docs/etapa-02.md) (protótipo de interface),
 [`docs/etapa-03.md`](docs/etapa-03.md) (navegação, UX e acessibilidade) e
-[`docs/etapa-04.md`](docs/etapa-04.md) (persistência local). O mapa do
+[`docs/etapa-04.md`](docs/etapa-04.md) (persistência local) e
+[`docs/etapa-05.md`](docs/etapa-05.md) (primeira versão com backend). O mapa do
 código (pastas, caminho dos dados, onde mexer) está em
 [`docs/estrutura.md`](docs/estrutura.md).
 
 ## Instruções para execução
 
 Pré-requisitos: Node.js 18+ e o app **Expo Go** no celular (Android/iOS), ou
-um emulador Android / simulador iOS configurado.
+um emulador Android / simulador iOS configurado. Celular e PC na **mesma
+rede Wi-Fi** (o app conversa com o servidor que roda no PC).
 
 ```bash
 npm install
-npx expo install --fix   # alinha as versões nativas com o SDK do Expo
-npm start                # ou: npx expo start
+npm run server:install   # dependências do backend (pasta server/)
+
+npm run server           # terminal 1: backend na porta 3333
+npm start                # terminal 2: app (Expo)
 ```
+
+O app descobre sozinho o IP do PC pelo Expo. Se precisar de outro
+endereço, crie um `.env` com `EXPO_PUBLIC_API_URL=http://<ip-do-pc>:3333`.
+No Windows, permita o Node em **redes privadas** quando o firewall
+perguntar.
 
 O Metro abre um QR code no terminal/navegador — escaneie com o Expo Go para
 rodar no celular, ou pressione `a`/`i` no terminal para abrir em um emulador
@@ -51,10 +61,10 @@ Android ou simulador iOS. Para rodar no navegador, instale uma vez o suporte
 web (`npx expo install react-dom react-native-web @expo/metro-runtime`) e use
 `npm run web`.
 
-Não há autenticação real ainda: no Login, qualquer e-mail válido + qualquer
-senha entra com o usuário de demonstração; "Criar conta" cria uma sessão
-com o nome informado. A sessão e os dados ficam salvos no aparelho: ao
-fechar e abrir o app, ele volta logado e com tudo como estava.
+Contas de demonstração (criadas pelo servidor na primeira execução):
+**paulo@sleeve.app / 123456** e **marina@sleeve.app / 123456**. Também dá
+para criar conta pelo app. Para voltar o banco aos dados de exemplo:
+`npm --prefix server run reset`.
 
 ## Instruções para teste
 
@@ -63,6 +73,10 @@ roadmap em `docs/arquitetura.md`). A verificação é manual; o roteiro
 completo de teste da navegação, incluindo teste com TalkBack/VoiceOver,
 fonte grande e "Reduzir movimento", está em
 [`docs/etapa-03.md`](docs/etapa-03.md#8-instruções-para-execução-e-teste-da-navegação).
+
+Backend (Etapa 5): fluxo completo criar → visualizar → editar → apagar,
+entradas inválidas e servidor desligado em
+[`docs/etapa-05.md`](docs/etapa-05.md#7-instruções-para-execução-e-teste).
 
 Persistência (Etapa 4): roteiro em
 [`docs/etapa-04.md`](docs/etapa-04.md#6-instruções-para-execução-e-teste),
@@ -74,6 +88,20 @@ fechar com rascunho (confirmação) → publicar (aviso "Avaliação publicada")
 → Perfil → toque numa capa → Configurações → Sair da conta.
 
 ## Funcionalidades implementadas
+
+### Etapa 5 — primeira versão funcional com backend
+
+- Backend próprio (Node + Express) com cadastro, login (senha com hash,
+  sessão por token) e CRUD de avaliações; regras garantidas no servidor
+  (só o dono edita/apaga, uma avaliação por álbum, veredito binário, texto
+  de 1 a 500 caracteres).
+- Fluxo completo de negócio: entrar → publicar avaliação → ver no Detalhe,
+  Perfil e Feed → editar → apagar, tudo passando pelo servidor.
+- Feed social: avaliações de todos os usuários, com puxar para atualizar e
+  cache no aparelho para quando o servidor não responde.
+- Feedback de rede: "Entrando…/Publicando…/Salvando…", avisos de erro em
+  vermelho, erros no próprio campo e faixa "Tentar de novo" no Feed.
+- Detalhes em [`docs/etapa-05.md`](docs/etapa-05.md).
 
 ### Etapa 4 — persistência local
 
@@ -131,17 +159,14 @@ fechar com rascunho (confirmação) → publicar (aviso "Avaliação publicada")
 
 - Busca real de álbuns/EPs via MusicBrainz + Cover Art Archive (capas reais
   no lugar do placeholder com a inicial do título).
-- Autenticação e sincronização com Supabase.
-- Feed social entre usuários reais, recursos nativos, testes automatizados,
+- Recursos nativos, testes automatizados,
   otimização de desempenho e build de publicação.
 
 Roadmap completo em [`docs/arquitetura.md`](docs/arquitetura.md#evolução-por-etapa-roadmap).
 
-## Limitações conhecidas (Etapa 4)
+## Limitações conhecidas (Etapa 5)
 
-- Dados só no aparelho: trocar de celular ou desinstalar o app perde tudo
-  (sincronização prevista com o Supabase).
+- O servidor roda no PC: o celular precisa estar na mesma rede.
+- Escutas, "Quero ouvir" e rascunhos continuam só no aparelho.
 - Catálogo de álbuns é mock (fixo no código), sem busca real via API.
-- Login e cadastro não autenticam de verdade: a senha não é verificada e o
-  usuário é identificado pelo nome.
 - Sem testes automatizados ainda.

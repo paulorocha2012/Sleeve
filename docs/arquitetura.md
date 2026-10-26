@@ -14,12 +14,13 @@
 └───────────┬──────────────┘
             │
    ┌────────┼─────────────┐
-   ▼                          ▼
+   ▼                          ▼  HTTP + JSON
 ┌─────────────┐      ┌──────────────────┐
-│ MusicBrainz   │      │ Supabase             │
-│ + CoverArt     │      │ (Auth + Postgres) │
-│ (dados de     │      │ (usuários,         │
-│ álbum/EP)     │      │  avaliações)         │
+│ MusicBrainz   │      │ Backend próprio     │
+│ + CoverArt     │      │ Node + Express      │
+│ (dados de     │      │ (contas,            │
+│ álbum/EP)     │      │  avaliações)        │
+│ — futuro —    │      │ server/data.json    │
 └─────────────┘      └──────────────────┘
             ▲
             │
@@ -54,31 +55,34 @@
 - `data/` — catálogo mock de álbuns usado enquanto não há integração real
   com a MusicBrainz/Cover Art Archive, e dados de exemplo da primeira
   abertura (`seed.ts`).
-- `services/` — comunicação externa (`musicbrainz.ts`, `supabase.ts`):
-  ainda não implementado, previsto para as próximas etapas.
+- `services/` — comunicação com o backend (`api.ts`, Etapa 5); a
+  MusicBrainz (`musicbrainz.ts`) entra na Etapa 6.
 - `types/` — tipos TypeScript do domínio (`Album`, `Review`, tipos de
   navegação).
 
-## Modelo de dados (previsto)
+## Modelo de dados (backend, Etapa 5)
 
-Modelo do banco no Supabase (Etapa 6). O que já é salvo localmente no
-aparelho desde a Etapa 4 está descrito em
-[`etapa-04.md`](etapa-04.md#3-estrutura-dos-dados-armazenados).
+Guardado em `server/data.json` (lido inteiro ao iniciar o servidor e
+reescrito a cada alteração). O que fica só no aparelho está em
+[`etapa-04.md`](etapa-04.md#3-estrutura-dos-dados-armazenados) e
+[`etapa-05.md`](etapa-05.md).
 
-**users** (gerenciado pelo Supabase Auth + tabela `profiles`)
-- id (uuid, pk)
-- username
-- display_name
-- avatar_url
-- bio
+**users**
+- id (texto/uuid)
+- name
+- email (único, minúsculo)
+- password ("sal:hash" com scrypt — nunca a senha em texto)
+
+**sessions** — objeto `token → id do usuário`
 
 **reviews**
-- id (uuid, pk)
-- user_id (fk -> profiles.id)
-- album_mbid (referência ao release-group do MusicBrainz)
-- verdict ("liked" | "disliked")
-- text
-- created_at
+- id (uuid)
+- albumId (id do catálogo; vira o MBID da MusicBrainz na Etapa 6)
+- userId (dono — só ele edita/apaga)
+- author (nome exibido)
+- verdict ("gostei" | "nao_gostei")
+- text (1 a 500 caracteres)
+- createdAt, updatedAt
 
 Nenhuma tabela de "notas" existe por design — o campo `verdict` é
 estritamente binário.
@@ -89,7 +93,7 @@ estritamente binário.
 |---|---|
 | React Native + Expo | Ciclo rápido de teste no dispositivo físico; grande suporte a recursos nativos via Expo SDK. |
 | TypeScript | Reduz erros de integração ao consumir APIs externas (MusicBrainz, Supabase). |
-| Supabase como backend | Fornece Auth + Postgres gerenciado, permitindo focar o tempo do semestre nos conceitos mobile da disciplina sem abrir mão de segurança (RLS) e modelagem de dados próprias. |
+| ~~Supabase como backend~~ → backend próprio em Node + Express (Etapa 5) | Ver nota da Etapa 5 abaixo e `docs/etapa-05.md`, seção 6: roda no próprio PC com `npm run server`, sem conta externa, e todo o código das regras (senha, dono da avaliação, validação) fica no repositório para ser explicado. |
 | MusicBrainz + Cover Art Archive | APIs públicas, gratuitas, sem necessidade de chave — evita bloqueios/custos durante o semestre. |
 | Sem sistema de notas | Requisito central do projeto: avaliação deve ser só "gostei/não gostei" + crítica em texto. |
 | AsyncStorage para dados locais | Simples, nativo do ecossistema Expo, suficiente para sessão/cache/fila offline (sem necessidade de SQL local nesta fase). |
@@ -102,8 +106,8 @@ estritamente binário.
 | 2 | Protótipo de interface: telas reais e navegáveis, componentes reutilizáveis, sem persistência nem backend | Interfaces, navegação, componentização, responsividade |
 | 3 | Navegação completa (fluxo de autenticação, cadastro, configurações), UX (Lei de Fitts, feedback visual) e acessibilidade (leitores de tela, contraste) | Navegação, usabilidade, acessibilidade |
 | 4 | Persistência local (avaliações e sessão salvas no dispositivo, dados de álbum ainda mockados) | Persistência local, gerenciamento de estado |
-| 5 | Integração real com MusicBrainz + Cover Art Archive na busca | Comunicação com APIs, tratamento de erros, desempenho (cache/debounce) |
-| 6 | Autenticação com Supabase + avaliações sincronizadas e feed social entre usuários reais | Segurança, backend/serviços externos, persistência híbrida |
+| 5 | **Primeira versão com backend** (Node + Express): contas com senha conferida no servidor e CRUD de avaliações compartilhado entre usuários | Arquitetura cliente-servidor, integração frontend/backend, tratamento de erros |
+| 6 | Integração real com MusicBrainz + Cover Art Archive na busca | Comunicação com APIs externas, desempenho (cache/debounce) |
 | 7 | Recursos nativos: compartilhar avaliação, notificações, foto de perfil | Recursos nativos do dispositivo, permissões |
 | 8 | Segurança (RLS, validação de entrada) e tratamento de erros em toda a app | Segurança, tratamento de erros |
 | 9 | Testes unitários e de componentes | Testes |
@@ -132,6 +136,14 @@ estritamente binário.
 > rascunho, em resposta à avaliação oral da Etapa 3 (pouca interação
 > além de avaliar). Todos são dados persistidos, ou seja, continuam dentro
 > do tema da etapa. Detalhes em `docs/etapa-04.md`.
+
+> **Nota (Etapa 5):** o enunciado da Etapa 5 pediu a primeira versão
+> com backend "à escolha do aluno". Em vez do Supabase previsto, foi feito
+> um backend próprio em Node + Express com os dados num arquivo JSON:
+> não depende de conta/serviço externo, roda com um comando e deixa as
+> regras de negócio no código do repositório. Com isso, autenticação e
+> feed entre usuários (antes Etapa 6) entraram agora, e a integração com a
+> MusicBrainz passou para a Etapa 6. Detalhes em `docs/etapa-05.md`.
 
 Mudanças de escopo, se necessárias, serão registradas nesta tabela e
 justificadas conforme exigido pelas regras da disciplina.

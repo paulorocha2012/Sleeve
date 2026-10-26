@@ -8,3 +8,6 @@ npm-debug.*
 ios/
 android/
 .env
+
+# dados do backend local (gerado ao rodar o servidor)
+server/data.json

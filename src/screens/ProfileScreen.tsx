@@ -39,13 +39,13 @@ interface GridItem {
  */
 export function ProfileScreen() {
   const navigation = useNavigation<ProfileNavigation>();
-  const { reviews, currentUser } = useReviews();
+  const { reviews, currentUser, currentUserId } = useReviews();
   const { user } = useAuth();
   const { myListens, myWantList } = useDiary();
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<FilterOption>('Gostei');
 
-  const myReviews = useMemo(() => reviews.filter((r) => r.author === currentUser), [reviews, currentUser]);
+  const myReviews = useMemo(() => reviews.filter((r) => r.userId === currentUserId), [reviews, currentUserId]);
 
   const gridItems = useMemo<GridItem[]>(() => {
     if (filter === 'Quero ouvir') {

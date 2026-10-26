@@ -2,7 +2,8 @@ import React, { useRef } from 'react';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { AlbumCover } from '@/components/AlbumCover';
@@ -19,13 +20,15 @@ type FeedNavigation = CompositeNavigationProp<
 >;
 
 /**
- * Tela "Feed" (aba 1): avaliações mais recentes de todos os usuários.
+ * Tela "Feed" (aba 1): avaliações mais recentes de todos os usuários, vindas
+ * do backend (Etapa 5). Puxar a lista para baixo busca de novo; se o servidor
+ * não responder, um aviso no topo mostra o erro e o feed salvo continua visível.
  * Cada cartão inteiro é tocável e leva ao Detalhe do álbum. Tocar de novo
  * na aba Feed já ativa rola a lista de volta ao topo (`useScrollToTop`).
  */
 export function FeedScreen() {
   const navigation = useNavigation<FeedNavigation>();
-  const { reviews, currentUser } = useReviews();
+  const { reviews, currentUserId, loading, syncError, refresh } = useReviews();
   const listRef = useRef<FlatList<Review>>(null);
   // Cast necessário: no React 19, useRef(null) vira RefObject<T | null>,
   // mas o tipo do useScrollToTop (React Navigation 6) espera RefObject<T>.
@@ -41,10 +44,25 @@ export function FeedScreen() {
         data={reviews}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} colors={[colors.accent]} tintColor={colors.accent} />}
+        ListHeaderComponent={
+          syncError ? (
+            <Pressable
+              onPress={refresh}
+              accessibilityRole="button"
+              accessibilityLabel={`${syncError} Toque para tentar de novo.`}
+              style={({ pressed }) => [styles.errorBanner, pressed && styles.errorBannerPressed]}
+            >
+              <Feather name="wifi-off" size={18} color={colors.danger} />
+              <Text style={styles.errorText}>{syncError}</Text>
+              <Text style={styles.errorRetry}>Tentar de novo</Text>
+            </Pressable>
+          ) : null
+        }
         renderItem={({ item }) => (
           <ReviewCard
             review={item}
-            isMine={item.author === currentUser}
+            isMine={item.userId === currentUserId}
             onPress={() => navigation.navigate('AlbumDetail', { albumId: item.albumId })}
           />
         )}
@@ -97,6 +115,33 @@ function ReviewCard({ review, isMine, onPress }: { review: Review; isMine: boole
 }
 
 const styles = StyleSheet.create({
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    minHeight: 48,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    backgroundColor: colors.dangerSurface,
+  },
+  errorBannerPressed: {
+    backgroundColor: colors.pressed,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: typography.small,
+    color: colors.text,
+  },
+  errorRetry: {
+    fontSize: typography.small,
+    fontWeight: '700',
+    color: colors.accentStrong,
+    textDecorationLine: 'underline',
+  },
   header: {
     paddingHorizontal: 20,
   },

@@ -8,6 +8,7 @@ import { TextField } from '@/components/TextField';
 import { colors, spacing, typography } from '@/theme/colors';
 import { isValidEmail, useAuth } from '@/state/AuthContext';
 import { useFeedback } from '@/feedback/FeedbackContext';
+import { ApiError, errorMessage } from '@/services/api';
 import { RootStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
@@ -62,8 +63,15 @@ export function SignUpScreen({ navigation }: Props) {
       return;
     }
     setLoading(true);
-    const user = await signUp(values.name, values.email);
-    showFeedback(`Conta criada! Bem-vindo(a), ${user.name.split(' ')[0]}.`);
+    try {
+      const user = await signUp(values.name, values.email, values.password);
+      showFeedback(`Conta criada! Bem-vindo(a), ${user.name.split(' ')[0]}.`);
+    } catch (error) {
+      setLoading(false);
+      // 409 = e-mail já cadastrado → mostra no campo de e-mail.
+      if (error instanceof ApiError && error.status === 409) setErrors({ email: error.message });
+      else showFeedback(errorMessage(error), 'error');
+    }
   }
 
   return (

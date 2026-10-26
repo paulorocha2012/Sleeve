@@ -15,6 +15,9 @@ export interface Album {
 export interface Review {
   id: string;
   albumId: string;
+  /** Id da conta no backend (quem pode editar/apagar). */
+  userId: string;
+  /** Nome exibido no feed. */
   author: string;
   verdict: Verdict;
   text: string;
@@ -48,8 +51,15 @@ export interface WantItem {
 }
 
 export interface User {
+  id: string;
   name: string;
   email: string;
+}
+
+/** O que o backend devolve no login/cadastro e fica salvo no aparelho. */
+export interface Session {
+  user: User;
+  token: string;
 }
 
 /** Login/SignUp só existem sem sessão; o resto só com sessão (ver RootNavigator). */

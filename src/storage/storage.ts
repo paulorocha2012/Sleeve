@@ -3,10 +3,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 /**
  * Chaves usadas no AsyncStorage. Cada chave guarda um JSON com uma lista
  * (ou objeto) inteira — ver docs/etapa-04.md para o formato de cada uma.
+ * Desde a Etapa 5 as avaliações vivem no backend; aqui fica só um cache.
  */
 export const KEYS = {
   session: 'sleeve:sessao',
-  reviews: 'sleeve:avaliacoes',
+  /** Cópia do último feed recebido do servidor (Etapa 5). */
+  feedCache: 'sleeve:feed-cache',
   drafts: 'sleeve:rascunhos',
   listens: 'sleeve:escutas',
   wantList: 'sleeve:quero-ouvir',

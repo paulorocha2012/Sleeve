@@ -15,6 +15,7 @@ import { useReviews } from '@/state/ReviewsContext';
 import { useDiary } from '@/state/DiaryContext';
 import { useFeedback } from '@/feedback/FeedbackContext';
 import { formatDay } from '@/utils/date';
+import { errorMessage } from '@/services/api';
 import { Listen, Review, RootStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AlbumDetail'>;
@@ -30,7 +31,7 @@ const TIMELINE_PREVIEW = 4;
 export function AlbumDetailScreen({ route, navigation }: Props) {
   const { albumId } = route.params;
   const album = findAlbum(albumId);
-  const { reviewsForAlbum, myReviewFor, draftFor, deleteReview, currentUser } = useReviews();
+  const { reviewsForAlbum, myReviewFor, draftFor, deleteReview, currentUserId } = useReviews();
   const { listensFor, addListen, removeListen, isWanted, toggleWant, myWantList } = useDiary();
   const { showFeedback } = useFeedback();
 
@@ -178,7 +179,7 @@ export function AlbumDetailScreen({ route, navigation }: Props) {
           </View>
         }
         renderItem={({ item }) => {
-          const mine = item.author === currentUser;
+          const mine = item.userId === currentUserId;
           const verdictText = item.verdict === 'gostei' ? 'gostei' : 'não gostei';
           return (
             <View style={[styles.reviewCard, mine && styles.reviewCardMine]}>
@@ -245,14 +246,20 @@ export function AlbumDetailScreen({ route, navigation }: Props) {
       <ConfirmDialog
         visible={reviewToDelete !== null}
         title="Apagar sua avaliação?"
-        message="O veredito e a crítica serão apagados deste aparelho. Suas escutas continuam no histórico."
+        message="O veredito e a crítica serão apagados para todo mundo. Suas escutas continuam no histórico."
         confirmLabel="Apagar"
         destructive
         onCancel={() => setReviewToDelete(null)}
-        onConfirm={() => {
-          if (reviewToDelete) deleteReview(reviewToDelete.id);
+        onConfirm={async () => {
+          const review = reviewToDelete;
           setReviewToDelete(null);
-          showFeedback('Avaliação apagada', 'info');
+          if (!review) return;
+          try {
+            await deleteReview(review.id);
+            showFeedback('Avaliação apagada', 'info');
+          } catch (error) {
+            showFeedback(errorMessage(error), 'error');
+          }
         }}
       />
     </ScreenContainer>

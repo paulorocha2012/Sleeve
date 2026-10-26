@@ -8,7 +8,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "jest"
+    "test": "jest",
+    "server": "npm --prefix server start",
+    "server:install": "npm --prefix server install"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -17,6 +19,7 @@
     "@react-navigation/native": "^6.1.18",
     "@react-navigation/native-stack": "^6.11.0",
     "expo": "~57.0.26",
+    "expo-constants": "~57.0.20",
     "expo-font": "~57.0.4",
     "expo-status-bar": "~57.0.1",
     "expo-updates": "~57.0.24",
@@ -28,8 +31,8 @@
   "devDependencies": {
     "@babel/core": "^7.24.0",
     "@types/react": "~19.2.10",
-    "babel-preset-expo": "~57.0.13",
     "babel-plugin-module-resolver": "^5.0.2",
+    "babel-preset-expo": "~57.0.13",
     "typescript": "~5.9.3"
   }
 }

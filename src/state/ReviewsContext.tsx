@@ -1,39 +1,84 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Draft, Review, Verdict } from '@/types';
 import { KEYS } from '@/storage/storage';
 import { usePersistentState } from '@/storage/usePersistentState';
-import { seedReviews } from '@/data/seed';
+import { api, ApiError, errorMessage } from '@/services/api';
 import { DEMO_USER_NAME, useAuth } from './AuthContext';
 
 interface ReviewsContextValue {
   reviews: Review[];
   /** Nome do usuário logado (vem do AuthContext). */
   currentUser: string;
+  /** Id do usuário logado — é ele que diz se uma avaliação é "minha". */
+  currentUserId: string | null;
   ready: boolean;
-  addReview: (albumId: string, verdict: Verdict, text: string) => void;
-  updateReview: (id: string, verdict: Verdict, text: string) => void;
-  deleteReview: (id: string) => void;
+  /** true enquanto busca o feed no servidor. */
+  loading: boolean;
+  /** Mensagem do último erro ao buscar o feed (ou null). */
+  syncError: string | null;
+  refresh: () => Promise<void>;
+  addReview: (albumId: string, verdict: Verdict, text: string) => Promise<void>;
+  updateReview: (id: string, verdict: Verdict, text: string) => Promise<void>;
+  deleteReview: (id: string) => Promise<void>;
   reviewsForAlbum: (albumId: string) => Review[];
   myReviewFor: (albumId: string) => Review | undefined;
   draftFor: (albumId: string) => Draft | undefined;
   saveDraft: (albumId: string, verdict: Verdict | null, text: string) => void;
   discardDraft: (albumId: string) => void;
-  /** Apaga avaliações e rascunhos do usuário logado (Configurações). */
-  clearMine: () => void;
+  /** Apaga avaliações (no servidor) e rascunhos (no aparelho) do usuário logado. */
+  clearMine: () => Promise<void>;
 }
 
 const ReviewsContext = createContext<ReviewsContextValue | undefined>(undefined);
 
 /**
- * Avaliações e rascunhos, salvos no aparelho (`sleeve:avaliacoes` e
- * `sleeve:rascunhos`). As funções abaixo só trocam o estado por um array
- * novo; quem grava no AsyncStorage é o `usePersistentState`.
+ * Avaliações e rascunhos.
+ *
+ * - **Avaliações** (Etapa 5): ficam no backend. Criar/editar/apagar chamam a
+ *   API e, só se o servidor aceitar, o estado local é atualizado. Se ele
+ *   recusar, a função lança o erro e a tela mostra a mensagem.
+ *   A última lista recebida fica em cache no aparelho (`sleeve:feed-cache`)
+ *   para o feed abrir na hora, mesmo sem conexão.
+ * - **Rascunhos**: continuam só no aparelho (`sleeve:rascunhos`).
  */
 export function ReviewsProvider({ children }: { children: React.ReactNode }) {
-  const [reviews, setReviews, reviewsReady] = usePersistentState<Review[]>(KEYS.reviews, seedReviews);
+  const [reviews, setReviews, reviewsReady] = usePersistentState<Review[]>(KEYS.feedCache, []);
   const [drafts, setDrafts, draftsReady] = usePersistentState<Draft[]>(KEYS.drafts, []);
-  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const { user, token, signOut } = useAuth();
   const currentUser = user?.name ?? DEMO_USER_NAME;
+  const currentUserId = user?.id ?? null;
+
+  /** Roda uma chamada à API; se o token não vale mais (401), desloga. */
+  const call = useCallback(
+    async <T,>(request: () => Promise<T>) => {
+      try {
+        return await request();
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) signOut();
+        throw error;
+      }
+    },
+    [signOut],
+  );
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      setReviews(await api<Review[]>('/reviews'));
+      setSyncError(null);
+    } catch (error) {
+      setSyncError(errorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  }, [setReviews]);
+
+  // Busca o feed sempre que alguém entra na conta (e ao abrir o app logado).
+  useEffect(() => {
+    if (currentUserId) refresh();
+  }, [currentUserId, refresh]);
 
   const value = useMemo<ReviewsContextValue>(() => {
     const isMyDraft = (d: Draft, albumId: string) => d.albumId === albumId && d.author === currentUser;
@@ -41,35 +86,36 @@ export function ReviewsProvider({ children }: { children: React.ReactNode }) {
     return {
       reviews,
       currentUser,
+      currentUserId,
       ready: reviewsReady && draftsReady,
+      loading,
+      syncError,
+      refresh,
 
-      // Criar
-      addReview: (albumId, verdict, text) => {
-        const review: Review = {
-          id: `r${Date.now()}`,
-          albumId,
-          author: currentUser,
-          verdict,
-          text,
-          createdAt: new Date().toISOString(),
-        };
-        setReviews((prev) => [review, ...prev]);
-      },
-
-      // Atualizar
-      updateReview: (id, verdict, text) => {
-        setReviews((prev) =>
-          prev.map((r) => (r.id === id ? { ...r, verdict, text, updatedAt: new Date().toISOString() } : r)),
+      // Criar: POST /reviews → o servidor devolve a avaliação com id e data.
+      addReview: async (albumId, verdict, text) => {
+        const created = await call(() =>
+          api<Review>('/reviews', { method: 'POST', body: { albumId, verdict, text }, token }),
         );
+        setReviews((prev) => [created, ...prev]);
       },
 
-      // Remover
-      deleteReview: (id) => {
+      // Atualizar: PUT /reviews/:id
+      updateReview: async (id, verdict, text) => {
+        const updated = await call(() =>
+          api<Review>(`/reviews/${id}`, { method: 'PUT', body: { verdict, text }, token }),
+        );
+        setReviews((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      },
+
+      // Remover: DELETE /reviews/:id
+      deleteReview: async (id) => {
+        await call(() => api(`/reviews/${id}`, { method: 'DELETE', token }));
         setReviews((prev) => prev.filter((r) => r.id !== id));
       },
 
       reviewsForAlbum: (albumId) => reviews.filter((r) => r.albumId === albumId),
-      myReviewFor: (albumId) => reviews.find((r) => r.albumId === albumId && r.author === currentUser),
+      myReviewFor: (albumId) => reviews.find((r) => r.albumId === albumId && r.userId === currentUserId),
 
       draftFor: (albumId) => drafts.find((d) => isMyDraft(d, albumId)),
       saveDraft: (albumId, verdict, text) => {
@@ -80,12 +126,13 @@ export function ReviewsProvider({ children }: { children: React.ReactNode }) {
         setDrafts((prev) => prev.filter((d) => !isMyDraft(d, albumId)));
       },
 
-      clearMine: () => {
-        setReviews((prev) => prev.filter((r) => r.author !== currentUser));
+      clearMine: async () => {
+        await call(() => api('/reviews/mine', { method: 'DELETE', token }));
+        setReviews((prev) => prev.filter((r) => r.userId !== currentUserId));
         setDrafts((prev) => prev.filter((d) => d.author !== currentUser));
       },
     };
-  }, [reviews, drafts, currentUser, reviewsReady, draftsReady, setReviews, setDrafts]);
+  }, [reviews, drafts, currentUser, currentUserId, token, reviewsReady, draftsReady, loading, syncError, refresh, call, setReviews, setDrafts]);
 
   return <ReviewsContext.Provider value={value}>{children}</ReviewsContext.Provider>;
 }

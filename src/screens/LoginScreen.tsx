@@ -8,6 +8,7 @@ import { TextField } from '@/components/TextField';
 import { colors, spacing, touch, typography } from '@/theme/colors';
 import { isValidEmail, useAuth } from '@/state/AuthContext';
 import { useFeedback } from '@/feedback/FeedbackContext';
+import { ApiError, errorMessage } from '@/services/api';
 import { RootStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
@@ -18,9 +19,10 @@ interface Errors {
 }
 
 /**
- * Login (sem sessão). Ainda sem autenticação real: qualquer e-mail válido +
- * senha entra com o usuário de demonstração. Valida os campos, mostra
- * "Entrando…" e encadeia o teclado (Enter no e-mail vai para a senha).
+ * Login (sem sessão). Valida os campos no app e manda e-mail + senha para o
+ * backend, que confere a senha (Etapa 5). Mostra "Entrando…" enquanto espera;
+ * senha errada aparece no campo, falta de conexão aparece num aviso.
+ * Conta de demonstração: paulo@sleeve.app / 123456.
  */
 export function LoginScreen({ navigation }: Props) {
   const { signIn } = useAuth();
@@ -50,9 +52,16 @@ export function LoginScreen({ navigation }: Props) {
       return;
     }
     setLoading(true);
-    const user = await signIn(email);
-    // A navegação troca para as abas automaticamente (ver RootNavigator).
-    showFeedback(`Bem-vindo de volta, ${user.name.split(' ')[0]}!`);
+    try {
+      const user = await signIn(email, password);
+      // A navegação troca para as abas automaticamente (ver RootNavigator).
+      showFeedback(`Bem-vindo de volta, ${user.name.split(' ')[0]}!`);
+    } catch (error) {
+      setLoading(false);
+      // 401 = e-mail ou senha incorretos → mostra no campo de senha.
+      if (error instanceof ApiError && error.status === 401) setErrors({ password: error.message });
+      else showFeedback(errorMessage(error), 'error');
+    }
   }
 
   return (

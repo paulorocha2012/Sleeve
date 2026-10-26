@@ -1,52 +1,58 @@
 import React, { createContext, useCallback, useContext, useMemo } from 'react';
-import { User } from '@/types';
+import { Session, User } from '@/types';
 import { KEYS } from '@/storage/storage';
 import { usePersistentState } from '@/storage/usePersistentState';
+import { api } from '@/services/api';
 
-/** Usuário de demonstração usado pelo login enquanto não há autenticação real (Supabase, etapa futura). */
+/** Nome da conta de demonstração criada pelo servidor (paulo@sleeve.app / 123456). */
 export const DEMO_USER_NAME = 'Paulo R.';
 
 interface AuthContextValue {
   user: User | null;
+  /** Token que o servidor devolveu no login; vai em toda requisição protegida. */
+  token: string | null;
   /** false enquanto a sessão salva ainda está sendo lida do aparelho. */
   ready: boolean;
-  signIn: (email: string) => Promise<User>;
-  signUp: (name: string, email: string) => Promise<User>;
+  signIn: (email: string, password: string) => Promise<User>;
+  signUp: (name: string, email: string, password: string) => Promise<User>;
   signOut: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-/** Simula a latência de uma chamada de rede, para que o estado "carregando" dos botões seja visível. */
-const fakeLatency = () => new Promise((resolve) => setTimeout(resolve, 700));
-
 /**
- * Sessão do usuário. Desde a Etapa 4 fica salva no aparelho (chave
- * `sleeve:sessao`): quem fecha o app logado já abre direto nas abas.
- * A senha continua sem verificação até a autenticação real (Supabase).
+ * Sessão do usuário. Desde a Etapa 5 o login é feito no backend: ele confere
+ * a senha e devolve `{ user, token }`. Essa sessão continua salva no
+ * aparelho (`sleeve:sessao`), então quem fecha o app logado já abre nas abas.
+ * Se o servidor recusar o token depois (401), o `ReviewsContext` chama `signOut`.
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser, ready] = usePersistentState<User | null>(KEYS.session, null);
+  const [saved, setSession, ready] = usePersistentState<Session | null>(KEYS.session, null);
+  // Sessões da Etapa 4 eram só { name, email }, sem token: valem como deslogado.
+  const session = saved && 'token' in saved ? saved : null;
 
-  const signIn = useCallback(async (email: string) => {
-    await fakeLatency();
-    const next = { name: DEMO_USER_NAME, email: email.trim().toLowerCase() };
-    setUser(next);
-    return next;
-  }, [setUser]);
+  const signIn = useCallback(async (email: string, password: string) => {
+    const next = await api<Session>('/auth/login', { method: 'POST', body: { email, password } });
+    setSession(next);
+    return next.user;
+  }, [setSession]);
 
-  const signUp = useCallback(async (name: string, email: string) => {
-    await fakeLatency();
-    const next = { name: name.trim(), email: email.trim().toLowerCase() };
-    setUser(next);
-    return next;
-  }, [setUser]);
+  const signUp = useCallback(async (name: string, email: string, password: string) => {
+    const next = await api<Session>('/auth/signup', { method: 'POST', body: { name, email, password } });
+    setSession(next);
+    return next.user;
+  }, [setSession]);
 
-  const signOut = useCallback(() => setUser(null), [setUser]);
+  const token = session?.token ?? null;
+  const signOut = useCallback(() => {
+    // Avisa o servidor para invalidar o token; se falhar, sai do mesmo jeito.
+    if (token) api('/auth/logout', { method: 'POST', token }).catch(() => undefined);
+    setSession(null);
+  }, [token, setSession]);
 
   const value = useMemo(
-    () => ({ user, ready, signIn, signUp, signOut }),
-    [user, ready, signIn, signUp, signOut],
+    () => ({ user: session?.user ?? null, token, ready, signIn, signUp, signOut }),
+    [session, token, ready, signIn, signUp, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -16,6 +16,7 @@ import { findAlbum } from '@/data/mockAlbums';
 import { useReviews } from '@/state/ReviewsContext';
 import { FeedbackType, useFeedback } from '@/feedback/FeedbackContext';
 import { formatDay } from '@/utils/date';
+import { errorMessage } from '@/services/api';
 import { RootStackParamList, Verdict } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'NewReview'>;
@@ -34,7 +35,8 @@ interface ExitRequest {
 }
 
 /**
- * Modal de avaliação (veredito + crítica). Funciona em dois modos:
+ * Modal de avaliação (veredito + crítica). Publicar/Salvar envia ao backend
+ * (Etapa 5). Funciona em dois modos:
  *
  * - **Nova:** o texto vai sendo salvo como rascunho no aparelho. Se o app
  *   fechar no meio, ao voltar o rascunho é recuperado. Publicar apaga o
@@ -60,6 +62,7 @@ export function NewReviewScreen({ route, navigation }: Props) {
   const [text, setText] = useState(original?.text ?? restored?.text ?? '');
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [exit, setExit] = useState<ExitRequest | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const trimmed = text.trim();
   const hasContent = verdict !== null || trimmed.length > 0;
@@ -105,15 +108,23 @@ export function NewReviewScreen({ route, navigation }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exit]);
 
-  function handleSave() {
-    if (!verdict || !album || !canSave) return;
-    if (editing) {
-      updateReview(original.id, verdict, trimmed);
-      setExit({ message: 'Avaliação atualizada' });
-    } else {
-      addReview(album.id, verdict, trimmed);
-      discardDraft(album.id);
-      setExit({ message: 'Avaliação publicada' });
+  // Envia ao servidor e só fecha a tela se ele aceitar. Se falhar, o texto
+  // continua na tela (e no rascunho) e o erro aparece num aviso.
+  async function handleSave() {
+    if (!verdict || !album || !canSave || saving) return;
+    setSaving(true);
+    try {
+      if (editing) {
+        await updateReview(original.id, verdict, trimmed);
+        setExit({ message: 'Avaliação atualizada' });
+      } else {
+        await addReview(album.id, verdict, trimmed);
+        discardDraft(album.id);
+        setExit({ message: 'Avaliação publicada' });
+      }
+    } catch (error) {
+      setSaving(false);
+      showFeedback(errorMessage(error), 'error');
     }
   }
 
@@ -203,6 +214,8 @@ export function NewReviewScreen({ route, navigation }: Props) {
             />
             <PrimaryButton
               label={editing ? 'Salvar' : 'Publicar'}
+              loadingLabel={editing ? 'Salvando…' : 'Publicando…'}
+              loading={saving}
               icon={editing ? 'check' : 'send'}
               onPress={handleSave}
               disabled={!canSave}

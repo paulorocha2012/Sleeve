@@ -11,6 +11,7 @@ import { useAuth } from '@/state/AuthContext';
 import { useReviews } from '@/state/ReviewsContext';
 import { useDiary } from '@/state/DiaryContext';
 import { useFeedback } from '@/feedback/FeedbackContext';
+import { errorMessage } from '@/services/api';
 import { RootStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -22,12 +23,12 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
  */
 export function SettingsScreen({ navigation }: Props) {
   const { user, signOut } = useAuth();
-  const { reviews, currentUser, clearMine: clearReviews } = useReviews();
+  const { reviews, currentUserId, clearMine: clearReviews } = useReviews();
   const { myListens, myWantList, clearMine: clearDiary } = useDiary();
   const { showFeedback } = useFeedback();
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [clearVisible, setClearVisible] = useState(false);
-  const myReviewCount = reviews.filter((r) => r.author === currentUser).length;
+  const myReviewCount = reviews.filter((r) => r.userId === currentUserId).length;
   const [screenReader, setScreenReader] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -124,16 +125,20 @@ export function SettingsScreen({ navigation }: Props) {
       <ConfirmDialog
         visible={clearVisible}
         title="Apagar seus dados?"
-        message="Avaliações, rascunhos, escutas e a lista Quero ouvir desta conta serão apagados do aparelho. Não dá para desfazer."
+        message="Suas avaliações serão apagadas do servidor; rascunhos, escutas e a lista Quero ouvir, do aparelho. Não dá para desfazer."
         confirmLabel="Apagar tudo"
         cancelLabel="Cancelar"
         destructive
         onCancel={() => setClearVisible(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
           setClearVisible(false);
-          clearReviews();
-          clearDiary();
-          showFeedback('Seus dados foram apagados', 'info');
+          try {
+            await clearReviews();
+            clearDiary();
+            showFeedback('Seus dados foram apagados', 'info');
+          } catch (error) {
+            showFeedback(errorMessage(error), 'error');
+          }
         }}
       />
     </ScreenContainer>

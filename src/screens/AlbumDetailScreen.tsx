@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -9,14 +9,19 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { EmptyState } from '@/components/EmptyState';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { AlbumTimeline, TimelineEvent } from '@/components/AlbumTimeline';
+import { LoadingState } from '@/components/LoadingState';
+import { TrackList } from '@/components/TrackList';
+import { ArtistAlbums } from '@/components/ArtistAlbums';
 import { colors, radius, spacing, touch, typography } from '@/theme/colors';
-import { findAlbum } from '@/data/mockAlbums';
+import { getAlbumDetails, getArtistAlbums, getTracks } from '@/services/musicbrainz';
+import { RequestState, useRequest } from '@/services/useRequest';
 import { useReviews } from '@/state/ReviewsContext';
+import { useAlbums } from '@/state/AlbumsContext';
 import { useDiary } from '@/state/DiaryContext';
 import { useFeedback } from '@/feedback/FeedbackContext';
 import { formatDay } from '@/utils/date';
 import { errorMessage } from '@/services/api';
-import { Listen, Review, RootStackParamList } from '@/types';
+import { Disc, Listen, Review, RootStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AlbumDetail'>;
 
@@ -24,13 +29,43 @@ type Props = NativeStackScreenProps<RootStackParamList, 'AlbumDetail'>;
 const TIMELINE_PREVIEW = 4;
 
 /**
- * Detalhe do álbum: dados do disco, a história do usuário com ele (escutas,
- * avaliação, lista "Quero ouvir") e as avaliações de todo mundo.
- * O botão principal fica fixo no rodapé, na zona do polegar.
+ * Detalhe do álbum: dados do disco, faixas, a história do usuário com ele
+ * (escutas, avaliação, lista "Quero ouvir"), as avaliações de todo mundo e
+ * outros discos do artista. O botão principal fica fixo no rodapé, na zona
+ * do polegar.
+ *
+ * Etapa 6 — três consultas ao MusicBrainz, uma depois da outra:
+ * 1. dados do álbum (`getAlbumDetails`) → título, artista, edição oficial;
+ * 2. faixas daquela edição (`getTracks`);
+ * 3. outros álbuns do artista (`getArtistAlbums`).
+ * Se a tela foi aberta com o álbum nos parâmetros (vindo da Busca, Feed ou
+ * Perfil), o cabeçalho aparece na hora e só as seções esperam.
  */
 export function AlbumDetailScreen({ route, navigation }: Props) {
   const { albumId } = route.params;
-  const album = findAlbum(albumId);
+  const { getAlbum, rememberAlbum } = useAlbums();
+  const details = useRequest(() => getAlbumDetails(albumId), [albumId]);
+  const info = details.status === 'success' ? details.data : null;
+  const album = info?.album ?? route.params.album ?? getAlbum(albumId);
+
+  const tracks = useRequest(
+    info ? () => (info.releaseId ? getTracks(info.releaseId) : Promise.resolve([])) : null,
+    [info?.releaseId, details.status],
+  );
+  const artist = info?.mainArtist ?? null;
+  const others = useRequest(artist ? () => getArtistAlbums(artist.id, albumId) : null, [artist?.id, albumId]);
+
+  // Guarda o álbum no aparelho: Perfil e "Nova avaliação" leem de lá.
+  useEffect(() => {
+    if (album) rememberAlbum(album);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [album?.id, album?.title, album?.artist, album?.year, album?.type]);
+
+  // Se os dados do álbum falharem, as faixas mostram o mesmo erro e o mesmo "Tentar de novo".
+  const tracksState: RequestState<Disc[]> =
+    details.status === 'success' ? tracks : details.status === 'error' ? details : { status: 'loading' };
+  const retryTracks = details.status === 'error' ? details.retry : tracks.retry;
+
   const { reviewsForAlbum, myReviewFor, draftFor, deleteReview, currentUserId } = useReviews();
   const { listensFor, addListen, removeListen, isWanted, toggleWant, myWantList } = useDiary();
   const { showFeedback } = useFeedback();
@@ -41,17 +76,22 @@ export function AlbumDetailScreen({ route, navigation }: Props) {
 
   const back = { icon: 'arrow-left' as const, accessibilityLabel: 'Voltar', onPress: () => navigation.goBack() };
 
+  // Sem nada para mostrar ainda: tela inteira de carregamento ou de erro.
   if (!album) {
     return (
       <ScreenContainer edges={['top']}>
         <ScreenHeader title="Detalhe do álbum" left={back} />
-        <EmptyState
-          icon="alert-circle"
-          title="Álbum não encontrado"
-          message="Esse álbum não está mais disponível no catálogo."
-          actionLabel="Voltar"
-          onAction={() => navigation.goBack()}
-        />
+        {details.status === 'error' ? (
+          <EmptyState
+            icon="wifi-off"
+            title="Não foi possível abrir o álbum"
+            message={details.message}
+            actionLabel="Tentar de novo"
+            onAction={details.retry}
+          />
+        ) : (
+          <LoadingState message="Carregando álbum no MusicBrainz…" />
+        )}
       </ScreenContainer>
     );
   }
@@ -112,13 +152,11 @@ export function AlbumDetailScreen({ route, navigation }: Props) {
         ListHeaderComponent={
           <View>
             <View style={styles.summary}>
-              <AlbumCover letter={album.cover} size={112} />
+              <AlbumCover albumId={album.id} title={album.title} size={140} />
               <Text style={styles.title} accessibilityRole="header">
                 {album.title}
               </Text>
-              <Text style={styles.subtitle}>
-                {album.artist} · {album.year} · {album.type}
-              </Text>
+              <Text style={styles.subtitle}>{[album.artist, album.year, album.type].filter(Boolean).join(' · ')}</Text>
             </View>
 
             <View style={styles.quickActions}>
@@ -144,6 +182,13 @@ export function AlbumDetailScreen({ route, navigation }: Props) {
                   showFeedback(nowWanted ? 'Guardado em Quero ouvir' : 'Removido de Quero ouvir', 'info');
                 }}
               />
+            </View>
+
+            <Text style={styles.sectionLabel} accessibilityRole="header">
+              Faixas
+            </Text>
+            <View style={styles.section}>
+              <TrackList state={tracksState} onRetry={retryTracks} />
             </View>
 
             <Text style={styles.sectionLabel} accessibilityRole="header">
@@ -211,6 +256,21 @@ export function AlbumDetailScreen({ route, navigation }: Props) {
             </View>
           );
         }}
+        ListFooterComponent={
+          artist ? (
+            <View style={styles.footerSection}>
+              <Text style={styles.sectionLabel} accessibilityRole="header">
+                Mais de {artist.name}
+              </Text>
+              <ArtistAlbums
+                artistName={artist.name}
+                state={others}
+                onRetry={others.retry}
+                onOpen={(other) => navigation.push('AlbumDetail', { albumId: other.id, album: other })}
+              />
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
           <EmptyState
             icon="message-circle"
@@ -315,6 +375,12 @@ const styles = StyleSheet.create({
     flex: 1,
     width: undefined,
     paddingHorizontal: spacing.sm,
+  },
+  section: {
+    marginBottom: spacing.xl,
+  },
+  footerSection: {
+    marginTop: spacing.lg,
   },
   historySummary: {
     fontSize: typography.body - 1,

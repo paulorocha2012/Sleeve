@@ -11,7 +11,6 @@ import { VerdictBadge } from '@/components/VerdictBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { colors, radius, spacing, typography } from '@/theme/colors';
 import { useReviews } from '@/state/ReviewsContext';
-import { findAlbum } from '@/data/mockAlbums';
 import { MainTabParamList, RootStackParamList, Review } from '@/types';
 
 type FeedNavigation = CompositeNavigationProp<
@@ -63,7 +62,7 @@ export function FeedScreen() {
           <ReviewCard
             review={item}
             isMine={item.userId === currentUserId}
-            onPress={() => navigation.navigate('AlbumDetail', { albumId: item.albumId })}
+            onPress={() => navigation.navigate('AlbumDetail', { albumId: item.albumId, album: item.album })}
           />
         )}
         ListEmptyComponent={
@@ -81,7 +80,8 @@ export function FeedScreen() {
 }
 
 function ReviewCard({ review, isMine, onPress }: { review: Review; isMine: boolean; onPress: () => void }) {
-  const album = findAlbum(review.albumId);
+  // Resumo do álbum que veio junto com a avaliação (Etapa 6).
+  const album = review.album;
   if (!album) return null;
 
   const author = isMine ? 'você' : review.author;
@@ -96,7 +96,7 @@ function ReviewCard({ review, isMine, onPress }: { review: Review; isMine: boole
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.cardHeader}>
-        <AlbumCover letter={album.cover} size={48} />
+        <AlbumCover albumId={album.id} title={album.title} size={48} />
         <View style={styles.cardHeaderInfo}>
           <Text style={styles.albumTitle} numberOfLines={2}>
             {album.title}

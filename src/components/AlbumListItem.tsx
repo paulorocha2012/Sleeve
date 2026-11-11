@@ -19,21 +19,23 @@ interface AlbumListItemProps {
  * tela, a linha é um único botão com rótulo completo.
  */
 export function AlbumListItem({ album, onPress, showType }: AlbumListItemProps) {
+  const year = album.year ? `, ${album.year}` : '';
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${album.title}, ${album.type} de ${album.artist}, ${album.year}`}
+      accessibilityLabel={`${album.title}, ${album.type} de ${album.artist}${year}`}
       accessibilityHint="Abre o detalhe do álbum"
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
-      <AlbumCover letter={album.cover} />
+      <AlbumCover albumId={album.id} title={album.title} />
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2} maxFontSizeMultiplier={typography.maxFontScale}>
           {album.title}
         </Text>
         <Text style={styles.subtitle} numberOfLines={1} maxFontSizeMultiplier={typography.maxFontScale}>
-          {album.artist} · {album.year}
+          {album.artist}
+          {album.year ? ` · ${album.year}` : ''}
         </Text>
       </View>
       {showType && (

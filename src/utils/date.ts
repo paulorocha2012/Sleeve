@@ -30,3 +30,11 @@ export function isSameMonth(iso: string, year: number, month: number) {
   const d = new Date(iso);
   return d.getFullYear() === year && d.getMonth() === month;
 }
+
+/** Duração de faixa: 245466 ms → "4:05". */
+export function formatDuration(ms: number) {
+  const totalSeconds = Math.round(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}

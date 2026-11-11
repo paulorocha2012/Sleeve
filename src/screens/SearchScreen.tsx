@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CompositeNavigationProp, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -9,8 +9,10 @@ import { SearchField } from '@/components/SearchField';
 import { AlbumListItem } from '@/components/AlbumListItem';
 import { ChipGroup } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
 import { colors, spacing, typography } from '@/theme/colors';
-import { mockAlbums } from '@/data/mockAlbums';
+import { searchAlbums } from '@/services/musicbrainz';
+import { useRequest } from '@/services/useRequest';
 import { Album, AlbumType, MainTabParamList, RootStackParamList } from '@/types';
 
 type SearchNavigation = CompositeNavigationProp<
@@ -20,10 +22,17 @@ type SearchNavigation = CompositeNavigationProp<
 
 type FilterOption = 'Todos' | AlbumType;
 const FILTERS: readonly FilterOption[] = ['Todos', 'Álbum', 'EP'];
+/** Menos que isso devolve milhares de resultados sem sentido. */
+const MIN_CHARS = 2;
+/** Espera a pessoa parar de digitar antes de consultar o MusicBrainz. */
+const SEARCH_DELAY_MS = 600;
 
 /**
- * Tela "Buscar" (aba 2): filtro por texto e por tipo (álbum/EP) sobre o
- * catálogo. A contagem de resultados é uma região "viva" — o leitor de tela
+ * Tela "Buscar" (aba 2): busca álbuns e EPs no MusicBrainz (Etapa 6) pelo
+ * título ou artista, com filtro por tipo. A consulta só sai 600 ms depois
+ * da última tecla, e a tela mostra um estado para cada momento: nada
+ * digitado, carregando, erro (com "Tentar de novo"), nenhum resultado e a
+ * lista. A contagem de resultados é uma região "viva" — o leitor de tela
  * anuncia "3 resultados" sempre que ela muda, sem o usuário precisar
  * navegar até a lista para saber se a busca achou algo.
  *
@@ -38,6 +47,7 @@ export function SearchScreen() {
   const navigation = useNavigation<SearchNavigation>();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterOption>('Todos');
+  const [term, setTerm] = useState('');
   const listRef = useRef<FlatList<Album>>(null);
   const inputRef = useRef<TextInput>(null);
   // Cast necessário: no React 19, useRef(null) vira RefObject<T | null>,
@@ -59,19 +69,57 @@ export function SearchScreen() {
     return unsubscribe;
   }, [navigation]);
 
-  const results = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return mockAlbums.filter((album) => {
-      const matchesType = filter === 'Todos' || album.type === filter;
-      const matchesQuery =
-        normalized.length === 0 ||
-        album.title.toLowerCase().includes(normalized) ||
-        album.artist.toLowerCase().includes(normalized);
-      return matchesType && matchesQuery;
-    });
-  }, [query, filter]);
+  // Debounce: só atualiza o termo buscado quando a pessoa para de digitar.
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(query.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const search = useRequest(term.length >= MIN_CHARS ? () => searchAlbums(term, filter) : null, [term, filter]);
+  const results = search.status === 'success' ? search.data : [];
 
   const hasFilters = query.length > 0 || filter !== 'Todos';
+  const clear = () => {
+    setQuery('');
+    setTerm('');
+    setFilter('Todos');
+  };
+
+  /** O que aparece no lugar da lista em cada estado da busca. */
+  function renderStatus() {
+    switch (search.status) {
+      case 'idle':
+        return (
+          <EmptyState
+            icon="search"
+            title="Busque um álbum ou EP"
+            message="Digite pelo menos 2 letras do título ou do nome do artista. Os resultados vêm do MusicBrainz."
+          />
+        );
+      case 'loading':
+        return <LoadingState message="Buscando no MusicBrainz…" />;
+      case 'error':
+        return (
+          <EmptyState
+            icon="wifi-off"
+            title="Não foi possível buscar"
+            message={search.message}
+            actionLabel="Tentar de novo"
+            onAction={search.retry}
+          />
+        );
+      default:
+        return (
+          <EmptyState
+            icon="search"
+            title="Nada encontrado"
+            message={`Nenhum ${filter === 'Todos' ? 'álbum ou EP' : filter.toLowerCase()} com “${term}”. Confira a grafia ou tente o nome do artista.`}
+            actionLabel={hasFilters ? 'Limpar busca e filtros' : undefined}
+            onAction={clear}
+          />
+        );
+    }
+  }
 
   return (
     <ScreenContainer edges={['top']}>
@@ -80,9 +128,11 @@ export function SearchScreen() {
 
       <ChipGroup label="Filtrar por tipo" options={FILTERS} value={filter} onChange={setFilter} style={styles.filters} />
 
-      <Text style={styles.count} accessibilityLiveRegion="polite" accessibilityRole="text">
-        {results.length === 1 ? '1 resultado' : `${results.length} resultados`}
-      </Text>
+      {search.status === 'success' && (
+        <Text style={styles.count} accessibilityLiveRegion="polite" accessibilityRole="text">
+          {results.length === 1 ? '1 resultado no MusicBrainz' : `${results.length} resultados no MusicBrainz`}
+        </Text>
+      )}
 
       <FlatList
         ref={listRef}
@@ -95,25 +145,10 @@ export function SearchScreen() {
           <AlbumListItem
             album={item}
             showType
-            onPress={() => navigation.navigate('AlbumDetail', { albumId: item.id })}
+            onPress={() => navigation.navigate('AlbumDetail', { albumId: item.id, album: item })}
           />
         )}
-        ListEmptyComponent={
-          <EmptyState
-            icon="search"
-            title="Nada encontrado"
-            message={
-              query.trim()
-                ? `Nenhum ${filter === 'Todos' ? 'álbum ou EP' : filter.toLowerCase()} com “${query.trim()}”. Confira a grafia ou tente o nome do artista.`
-                : 'Nenhum item com esse filtro.'
-            }
-            actionLabel={hasFilters ? 'Limpar busca e filtros' : undefined}
-            onAction={() => {
-              setQuery('');
-              setFilter('Todos');
-            }}
-          />
-        }
+        ListEmptyComponent={renderStatus()}
       />
     </ScreenContainer>
   );

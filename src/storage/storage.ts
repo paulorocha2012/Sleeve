@@ -12,6 +12,8 @@ export const KEYS = {
   drafts: 'sleeve:rascunhos',
   listens: 'sleeve:escutas',
   wantList: 'sleeve:quero-ouvir',
+  /** Álbuns já abertos no app, por id (Etapa 6). */
+  albums: 'sleeve:albuns',
 } as const;
 
 /** Lê uma chave e converte de JSON. Se não existir (primeira abertura) ou der erro, devolve `fallback`. */

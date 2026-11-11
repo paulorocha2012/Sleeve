@@ -12,8 +12,8 @@ import { TextField } from '@/components/TextField';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { colors, radius, spacing, typography } from '@/theme/colors';
-import { findAlbum } from '@/data/mockAlbums';
 import { useReviews } from '@/state/ReviewsContext';
+import { useAlbums } from '@/state/AlbumsContext';
 import { FeedbackType, useFeedback } from '@/feedback/FeedbackContext';
 import { formatDay } from '@/utils/date';
 import { errorMessage } from '@/services/api';
@@ -49,12 +49,14 @@ interface ExitRequest {
  */
 export function NewReviewScreen({ route, navigation }: Props) {
   const { albumId, reviewId } = route.params;
-  const album = findAlbum(albumId);
   const { reviews, addReview, updateReview, draftFor, saveDraft, discardDraft } = useReviews();
+  const { getAlbum } = useAlbums();
   const { showFeedback } = useFeedback();
 
   const original = reviewId ? reviews.find((r) => r.id === reviewId) : undefined;
   const editing = original !== undefined;
+  // O Detalhe já guardou o álbum em `sleeve:albuns` antes de abrir esta tela.
+  const album = original?.album ?? getAlbum(albumId);
 
   // O rascunho só é lido na abertura da tela.
   const [restored] = useState(() => (editing ? undefined : draftFor(albumId)));
@@ -118,7 +120,7 @@ export function NewReviewScreen({ route, navigation }: Props) {
         await updateReview(original.id, verdict, trimmed);
         setExit({ message: 'Avaliação atualizada' });
       } else {
-        await addReview(album.id, verdict, trimmed);
+        await addReview(album, verdict, trimmed);
         discardDraft(album.id);
         setExit({ message: 'Avaliação publicada' });
       }
@@ -165,7 +167,7 @@ export function NewReviewScreen({ route, navigation }: Props) {
 
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.albumRow} accessible accessibilityLabel={`Avaliando ${album.title}, de ${album.artist}`}>
-            <AlbumCover letter={album.cover} size={48} />
+            <AlbumCover albumId={album.id} title={album.title} size={48} />
             <View style={styles.albumInfo}>
               <Text style={styles.albumTitle}>{album.title}</Text>
               <Text style={styles.albumSubtitle}>{album.artist}</Text>

@@ -13,7 +13,7 @@ import { colors, radius, spacing, typography } from '@/theme/colors';
 import { useReviews } from '@/state/ReviewsContext';
 import { useAuth } from '@/state/AuthContext';
 import { useDiary } from '@/state/DiaryContext';
-import { findAlbum } from '@/data/mockAlbums';
+import { useAlbums } from '@/state/AlbumsContext';
 import { Album, MainTabParamList, RootStackParamList } from '@/types';
 
 type ProfileNavigation = CompositeNavigationProp<
@@ -42,6 +42,7 @@ export function ProfileScreen() {
   const { reviews, currentUser, currentUserId } = useReviews();
   const { user } = useAuth();
   const { myListens, myWantList } = useDiary();
+  const { getAlbum } = useAlbums();
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<FilterOption>('Gostei');
 
@@ -50,7 +51,7 @@ export function ProfileScreen() {
   const gridItems = useMemo<GridItem[]>(() => {
     if (filter === 'Quero ouvir') {
       return myWantList.flatMap((w) => {
-        const album = findAlbum(w.albumId);
+        const album = getAlbum(w.albumId);
         return album ? [{ key: `w-${w.albumId}`, album, description: 'Na sua lista Quero ouvir.' }] : [];
       });
     }
@@ -58,11 +59,11 @@ export function ProfileScreen() {
     return myReviews
       .filter((r) => r.verdict === verdict)
       .flatMap((r) => {
-        const album = findAlbum(r.albumId);
+        const album = r.album;
         const description = verdict === 'gostei' ? 'Você gostou.' : 'Você não gostou.';
         return album ? [{ key: r.id, album, description }] : [];
       });
-  }, [filter, myReviews, myWantList]);
+  }, [filter, myReviews, myWantList, getAlbum]);
 
   // Grade responsiva: mais colunas conforme a largura disponível da tela.
   const numColumns = width >= 900 ? 5 : width >= 600 ? 4 : 3;
@@ -137,13 +138,13 @@ export function ProfileScreen() {
           if (!album) return <View style={styles.gridItem} importantForAccessibility="no" />;
           return (
           <Pressable
-            onPress={() => navigation.navigate('AlbumDetail', { albumId: album.id })}
+            onPress={() => navigation.navigate('AlbumDetail', { albumId: album.id, album })}
             accessibilityRole="button"
             accessibilityLabel={`${album.title}, de ${album.artist}. ${item.description}`}
             accessibilityHint="Abre o detalhe do álbum"
             style={({ pressed }) => [styles.gridItem, pressed && styles.gridItemPressed]}
           >
-            <AlbumCover letter={album.cover} size={40} fill style={styles.gridCover} />
+            <AlbumCover albumId={album.id} title={album.title} size={40} fill style={styles.gridCover} />
             <Text style={styles.gridTitle} numberOfLines={1}>
               {album.title}
             </Text>

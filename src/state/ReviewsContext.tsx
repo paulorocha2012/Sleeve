@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Draft, Review, Verdict } from '@/types';
+import { Album, Draft, Review, Verdict } from '@/types';
 import { KEYS } from '@/storage/storage';
 import { usePersistentState } from '@/storage/usePersistentState';
 import { api, ApiError, errorMessage } from '@/services/api';
@@ -17,7 +17,7 @@ interface ReviewsContextValue {
   /** Mensagem do último erro ao buscar o feed (ou null). */
   syncError: string | null;
   refresh: () => Promise<void>;
-  addReview: (albumId: string, verdict: Verdict, text: string) => Promise<void>;
+  addReview: (album: Album, verdict: Verdict, text: string) => Promise<void>;
   updateReview: (id: string, verdict: Verdict, text: string) => Promise<void>;
   deleteReview: (id: string) => Promise<void>;
   reviewsForAlbum: (albumId: string) => Review[];
@@ -93,9 +93,10 @@ export function ReviewsProvider({ children }: { children: React.ReactNode }) {
       refresh,
 
       // Criar: POST /reviews → o servidor devolve a avaliação com id e data.
-      addReview: async (albumId, verdict, text) => {
+      // O resumo do álbum (título, artista, ano, tipo) vai junto (Etapa 6).
+      addReview: async (album, verdict, text) => {
         const created = await call(() =>
-          api<Review>('/reviews', { method: 'POST', body: { albumId, verdict, text }, token }),
+          api<Review>('/reviews', { method: 'POST', body: { album, verdict, text }, token }),
         );
         setReviews((prev) => [created, ...prev]);
       },

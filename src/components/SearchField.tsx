@@ -1,5 +1,5 @@
 import React, { forwardRef, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors, radius, spacing, touch, typography } from '@/theme/colors';
 import { IconButton } from './IconButton';
@@ -19,7 +19,7 @@ interface SearchFieldProps {
  * usuário toca na aba (ver SearchScreen) — o campo fica no topo, na zona
  * difícil de alcançar com o polegar, então o app evita exigir esse toque.
  */
-export const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField(
+export const SearchField = forwardRef<TextInputInstance, SearchFieldProps>(function SearchField(
   { value, onChangeText, placeholder },
   ref,
 ) {

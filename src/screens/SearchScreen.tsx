@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CompositeNavigationProp, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { FlatList, StyleSheet, Text, TextInput } from 'react-native';
+import { FlatList, StyleSheet, Text, type TextInputInstance } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SearchField } from '@/components/SearchField';
@@ -49,7 +49,7 @@ export function SearchScreen() {
   const [filter, setFilter] = useState<FilterOption>('Todos');
   const [term, setTerm] = useState('');
   const listRef = useRef<FlatList<Album>>(null);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   // Cast necessário: no React 19, useRef(null) vira RefObject<T | null>,
   // mas o tipo do useScrollToTop (React Navigation 6) espera RefObject<T>.
   useScrollToTop(listRef as React.RefObject<FlatList<Album>>);

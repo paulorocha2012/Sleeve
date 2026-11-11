@@ -448,3 +448,18 @@ Também dá para conferir as chamadas direto no navegador, por exemplo:
   ficam para a etapa de otimização.
 - **Resumo do álbum congelado:** se o MusicBrainz corrigir o título de um
   álbum depois, as avaliações antigas continuam com o título da época.
+
+## 11. Outras mudanças desta etapa
+
+- Expo atualizado do SDK 57 para o 58 (React 19.3, React Native 0.88),
+  porque o Expo Go do iPhone passou a abrir só projetos do SDK 58 e no iOS
+  não dá para instalar uma versão antiga dele. Os plugins `expo-font` e
+  `expo-status-bar` foram registrados no `app.json` pelo próprio
+  `npx expo install --fix`.
+- No React Native 0.88 o tipo da referência de um campo de texto passou a
+  ser `TextInputInstance` (antes se usava o próprio `TextInput`). Mudou em
+  `TextField`, `SearchField`, Login, Criar conta e Buscar — só o tipo, o
+  comportamento (`ref.current?.focus()`) é o mesmo.
+- `ListHeaderComponent`/`ListFooterComponent` da `FlatList` não aceitam
+  mais `null` na tipagem; Feed e Detalhe passam `undefined` quando não há
+  nada para mostrar.

@@ -33,6 +33,10 @@
     },
     "updates": {
       "url": "https://u.expo.dev/1c573946-60b1-449e-943e-27b6f3081f09"
-    }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar"
+    ]
   }
 }

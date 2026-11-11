@@ -1,5 +1,5 @@
 import React, { forwardRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { StyleSheet, Text, TextInput, type TextInputInstance, TextInputProps, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors, radius, spacing, touch, typography } from '@/theme/colors';
 
@@ -18,7 +18,7 @@ interface TextFieldProps extends Omit<TextInputProps, 'style'> {
  * repassados ao leitor de tela, e a mensagem de erro usa
  * `accessibilityLiveRegion` para ser anunciada assim que aparece (Android).
  */
-export const TextField = forwardRef<TextInput, TextFieldProps>(function TextField(
+export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField(
   { label, error, helper, onFocus, onBlur, multiline, ...inputProps },
   ref,
 ) {

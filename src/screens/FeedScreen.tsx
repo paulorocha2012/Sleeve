@@ -56,7 +56,7 @@ export function FeedScreen() {
               <Text style={styles.errorText}>{syncError}</Text>
               <Text style={styles.errorRetry}>Tentar de novo</Text>
             </Pressable>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <ReviewCard

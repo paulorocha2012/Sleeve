@@ -269,7 +269,7 @@ export function AlbumDetailScreen({ route, navigation }: Props) {
                 onOpen={(other) => navigation.push('AlbumDetail', { albumId: other.id, album: other })}
               />
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <EmptyState

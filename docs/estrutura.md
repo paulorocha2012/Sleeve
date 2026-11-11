@@ -1,7 +1,7 @@
 # Estrutura do código — Sleeve
 
 Mapa de onde fica cada coisa e por onde os dados passam. Atualizado a cada
-etapa (última revisão: Etapa 5).
+etapa (última revisão: Etapa 6).
 
 ## Pastas
 
@@ -17,8 +17,8 @@ src/
 │   ├── LoginScreen.tsx
 │   ├── SignUpScreen.tsx
 │   ├── FeedScreen.tsx
-│   ├── SearchScreen.tsx
-│   ├── AlbumDetailScreen.tsx   escutas, linha do tempo, editar/apagar
+│   ├── SearchScreen.tsx        busca no MusicBrainz (Etapa 6)
+│   ├── AlbumDetailScreen.tsx   faixas, escutas, linha do tempo, "Mais de ..."
 │   ├── NewReviewScreen.tsx     nova avaliação, edição e rascunho
 │   ├── ProfileScreen.tsx       números, resumo e grade filtrável
 │   └── SettingsScreen.tsx      dados salvos, apagar dados, sair
@@ -26,41 +26,50 @@ src/
 │   ├── AlbumTimeline.tsx       linha do tempo do Detalhe (Etapa 4)
 │   ├── ProfileSummary.tsx      barra + gráfico do Perfil (Etapa 4)
 │   ├── ConfirmDialog.tsx       diálogo de confirmação (até 3 opções)
+│   ├── AlbumCover.tsx          capa da Cover Art Archive + inicial de reserva (Etapa 6)
+│   ├── TrackList.tsx           seção "Faixas" do Detalhe (Etapa 6)
+│   ├── ArtistAlbums.tsx        faixa "Mais de <artista>" (Etapa 6)
+│   ├── LoadingState.tsx        indicador + texto "carregando" (Etapa 6)
+│   ├── InlineError.tsx         erro com "Tentar de novo" dentro de uma seção (Etapa 6)
 │   └── ...                     botões, campos, chips, capa, cabeçalho
 ├── state/                   dados compartilhados entre telas (Context)
 │   ├── AuthContext.tsx         sessão (login/cadastro no backend)
 │   ├── ReviewsContext.tsx      avaliações (backend) + rascunhos (aparelho)
-│   └── DiaryContext.tsx        escutas + "Quero ouvir" (Etapa 4)
+│   ├── DiaryContext.tsx        escutas + "Quero ouvir" (Etapa 4)
+│   └── AlbumsContext.tsx       álbuns já abertos, salvos no aparelho (Etapa 6)
 ├── services/
-│   └── api.ts                  única função que faz HTTP para o backend (Etapa 5)
+│   ├── api.ts                  única função que faz HTTP para o backend (Etapa 5)
+│   ├── musicbrainz.ts          MusicBrainz + Cover Art Archive (Etapa 6)
+│   └── useRequest.ts           estados de uma consulta: carregando/sucesso/vazio/erro
 ├── storage/                 acesso ao armazenamento do aparelho (Etapa 4)
 │   ├── storage.ts              chaves + loadJSON / saveJSON
 │   └── usePersistentState.ts   useState que grava no aparelho
 ├── data/
-│   ├── mockAlbums.ts           catálogo fixo de 6 álbuns
-│   └── seed.ts                 dados de exemplo da primeira abertura
+│   └── seed.ts                 dados de exemplo da primeira abertura (MBIDs reais)
 ├── feedback/
 │   └── FeedbackContext.tsx     avisos ("Avaliação publicada")
 ├── theme/colors.ts          cores, espaçamentos, tamanhos de toque, fontes
-├── types/index.ts           tipos: Album, Review, Draft, Listen, WantItem, rotas
-└── utils/date.ts            formatação de datas ("21 out")
+├── types/index.ts           tipos: Album, Track, Disc, Review, Draft, Listen, WantItem, rotas
+└── utils/date.ts            formatação de datas ("21 out") e durações ("4:05")
 docs/                        documentação de cada etapa
 ```
 
 Regra de separação: a **tela** decide o que mostrar e para onde ir, o
 **componente** decide como desenhar, o **state** guarda os dados, o
-**storage** grava e lê do aparelho, o **service** conversa com o servidor,
+**storage** grava e lê do aparelho, o **service** conversa com o servidor
+e com o MusicBrainz,
 o **tema** guarda os valores visuais.
 
 ## Ordem dos Providers (App.tsx)
 
 ```text
 SafeAreaProvider
-└── AuthProvider          sessão (os outros precisam saber quem está logado)
-    └── ReviewsProvider   avaliações e rascunhos
-        └── DiaryProvider escutas e "Quero ouvir"
-            └── FeedbackProvider
-                └── RootNavigator
+└── AuthProvider              sessão (os outros precisam saber quem está logado)
+    └── AlbumsProvider        álbuns já abertos (Etapa 6)
+        └── ReviewsProvider   avaliações e rascunhos
+            └── DiaryProvider escutas e "Quero ouvir"
+                └── FeedbackProvider
+                    └── RootNavigator
 ```
 
 ## Caminho de um dado
@@ -80,14 +89,29 @@ ProfileScreen       contador de escutas e gráfico atualizados
 Exemplo com o backend: tocar em "Publicar" na Nova avaliação (Etapa 5).
 
 ```text
-NewReviewScreen     handleSave → await addReview(albumId, verdict, texto)
-ReviewsContext      api('/reviews', { method: 'POST', token, body })
+NewReviewScreen     handleSave → await addReview(album, verdict, texto)
+ReviewsContext      api('/reviews', { method: 'POST', token, body: { album, verdict, text } })
 api.ts              fetch → http://<ip-do-pc>:3333/reviews
 server/index.js     auth (token) → valida → push em data.reviews → save()
                     ← 201 + avaliação criada (id, data, autor)
 ReviewsContext      setReviews(prev => [criada, ...prev]) → cache no aparelho
 NewReviewScreen     fecha e mostra "Avaliação publicada"
                     (se o servidor recusar: aviso vermelho e a tela fica aberta)
+```
+
+Exemplo com o serviço externo: buscar e abrir um álbum (Etapa 6).
+
+```text
+SearchScreen        texto digitado → 600 ms sem digitar → term
+useRequest          loading → searchAlbums(term, filtro)
+musicbrainz.ts      fila (1,1 s) → GET musicbrainz.org/ws/2/release-group?query=...
+                    ← JSON → toAlbum → Album[]
+useRequest          success (ou empty / error)
+SearchScreen        lista; toque → navigate('AlbumDetail', { albumId, album })
+AlbumDetailScreen   getAlbumDetails → rememberAlbum (sleeve:albuns)
+                    → getTracks(releaseId) → TrackList
+                    → getArtistAlbums(artistId) → ArtistAlbums
+AlbumCover          <Image uri="coverartarchive.org/release-group/<id>/front-250">
 ```
 
 E ao abrir o app:
@@ -113,3 +137,9 @@ RootNavigator       espera auth, reviews e diary ficarem ready
 | Mudar a porta/endereço do servidor | `PORT` em `server/index.js` e em `src/services/api.ts`, ou `EXPO_PUBLIC_API_URL` no `.env` |
 | Zerar o banco do servidor | `npm --prefix server run reset` (apaga `server/data.json` e recria com os exemplos) |
 | Nova tela | tipo em `RootStackParamList` → arquivo em `screens/` → `Stack.Screen` no `RootNavigator` |
+| Nova consulta ao MusicBrainz | função em `services/musicbrainz.ts` usando `mbGet` → `useRequest(() => minhaFuncao(...), [deps])` na tela |
+| Mudar o que a busca exclui (ao vivo, coletâneas…) | `ONLY_OFFICIAL` em `musicbrainz.ts` |
+| Mudar o tempo de espera da busca | `SEARCH_DELAY_MS` em `SearchScreen.tsx` |
+| Mudar quantas faixas aparecem antes de "Mostrar todas" | `PREVIEW` em `TrackList.tsx` |
+| Tempo-limite / novas tentativas do MusicBrainz | `TIMEOUT_MS`, `MAX_RETRIES`, `RETRY_DELAY_MS` em `musicbrainz.ts` |
+| Tamanho da capa baixada | `coverUrl` (250 ou 500) e a regra `size > 100` em `AlbumCover.tsx` |

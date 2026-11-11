@@ -21,8 +21,9 @@ em texto escrita por quem avaliou.
 - **Backend** (Etapa 5): servidor próprio em **Node.js + Express**
   (pasta `server/`), com os dados num arquivo JSON. Cuida das contas
   (senha conferida no servidor) e das avaliações de todos os usuários.
-- **APIs externas**: MusicBrainz (metadados) e Cover Art Archive (capas) —
-  previstas para uma etapa futura; hoje a interface usa um catálogo mock.
+- **Serviço externo** (Etapa 6): API pública do **MusicBrainz** (busca,
+  dados do álbum, faixas, discografia do artista) e **Cover Art Archive**
+  (capas). Sem chave nem conta — nada sensível no repositório.
 - **Persistência local**: AsyncStorage (Etapa 4) — sessão, rascunhos,
   escutas, lista "Quero ouvir" e cache do feed ficam salvos no aparelho.
 
@@ -31,8 +32,9 @@ Detalhes e justificativas técnicas completas em
 e, para o que foi implementado em cada etapa, em
 [`docs/etapa-02.md`](docs/etapa-02.md) (protótipo de interface),
 [`docs/etapa-03.md`](docs/etapa-03.md) (navegação, UX e acessibilidade) e
-[`docs/etapa-04.md`](docs/etapa-04.md) (persistência local) e
-[`docs/etapa-05.md`](docs/etapa-05.md) (primeira versão com backend). O mapa do
+[`docs/etapa-04.md`](docs/etapa-04.md) (persistência local),
+[`docs/etapa-05.md`](docs/etapa-05.md) (primeira versão com backend) e
+[`docs/etapa-06.md`](docs/etapa-06.md) (integração com o MusicBrainz). O mapa do
 código (pastas, caminho dos dados, onde mexer) está em
 [`docs/estrutura.md`](docs/estrutura.md).
 
@@ -40,11 +42,13 @@ código (pastas, caminho dos dados, onde mexer) está em
 
 Pré-requisitos: Node.js 18+ e o app **Expo Go** no celular (Android/iOS), ou
 um emulador Android / simulador iOS configurado. Celular e PC na **mesma
-rede Wi-Fi** (o app conversa com o servidor que roda no PC).
+rede Wi-Fi** (o app conversa com o servidor que roda no PC) e celular com
+**acesso à internet** (busca e capas vêm do MusicBrainz).
 
 ```bash
 npm install
 npm run server:install   # dependências do backend (pasta server/)
+npm --prefix server run reset   # só se você já rodou a Etapa 5: recria os dados de exemplo
 
 npm run server           # terminal 1: backend na porta 3333
 npm start                # terminal 2: app (Expo)
@@ -78,6 +82,10 @@ Backend (Etapa 5): fluxo completo criar → visualizar → editar → apagar,
 entradas inválidas e servidor desligado em
 [`docs/etapa-05.md`](docs/etapa-05.md#7-instruções-para-execução-e-teste).
 
+Serviço externo (Etapa 6): busca, carregando/sucesso/erro/sem resultado,
+faixas, "Mais de ..." e envio da avaliação com o resumo do álbum em
+[`docs/etapa-06.md`](docs/etapa-06.md#7-instruções-para-executar-e-testar).
+
 Persistência (Etapa 4): roteiro em
 [`docs/etapa-04.md`](docs/etapa-04.md#6-instruções-para-execução-e-teste),
 incluindo como verificar os dados depois de fechar e reabrir o app.
@@ -88,6 +96,23 @@ fechar com rascunho (confirmação) → publicar (aviso "Avaliação publicada")
 → Perfil → toque numa capa → Configurações → Sair da conta.
 
 ## Funcionalidades implementadas
+
+### Etapa 6 — integração com serviço externo
+
+- Busca real de álbuns e EPs no **MusicBrainz** (título ou artista), com
+  filtro Álbum/EP e consulta disparada 600 ms depois da última tecla.
+- Capas reais da **Cover Art Archive** em todas as telas, com a inicial do
+  título enquanto carrega ou quando não há capa.
+- Detalhe do álbum com **lista de faixas** (duração, total em minutos,
+  separação por disco) e **"Mais de <artista>"**, faixa de capas que leva
+  a outros álbuns do mesmo artista.
+- Estados de carregamento, sucesso, erro (com "Tentar de novo") e ausência
+  de dados em cada consulta; respeito ao limite de 1 requisição/s do
+  MusicBrainz, com nova tentativa automática quando ele responde 503.
+- Avaliações enviadas ao backend com o resumo do álbum, para o Feed
+  mostrar título, artista e capa sem consultar o serviço por cartão.
+- Catálogo mock removido.
+- Detalhes em [`docs/etapa-06.md`](docs/etapa-06.md).
 
 ### Etapa 5 — primeira versão funcional com backend
 

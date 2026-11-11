@@ -19,8 +19,8 @@
 │ MusicBrainz   │      │ Backend próprio     │
 │ + CoverArt     │      │ Node + Express      │
 │ (dados de     │      │ (contas,            │
-│ álbum/EP)     │      │  avaliações)        │
-│ — futuro —    │      │ server/data.json    │
+│ álbum/EP,     │      │  avaliações)        │
+│ capas) — Et.6 │      │ server/data.json    │
 └─────────────┘      └──────────────────┘
             ▲
             │
@@ -52,11 +52,11 @@
   `usePersistentState`, usado pelos contexts no lugar de `useState`
   (Etapa 4).
 - `utils/` — funções auxiliares (formatação de datas).
-- `data/` — catálogo mock de álbuns usado enquanto não há integração real
-  com a MusicBrainz/Cover Art Archive, e dados de exemplo da primeira
-  abertura (`seed.ts`).
-- `services/` — comunicação com o backend (`api.ts`, Etapa 5); a
-  MusicBrainz (`musicbrainz.ts`) entra na Etapa 6.
+- `data/` — dados de exemplo da primeira abertura (`seed.ts`). O catálogo
+  mock saiu na Etapa 6.
+- `services/` — comunicação por rede: backend próprio (`api.ts`, Etapa 5),
+  MusicBrainz + Cover Art Archive (`musicbrainz.ts`, Etapa 6) e o hook
+  `useRequest`, que dá os estados de cada consulta.
 - `types/` — tipos TypeScript do domínio (`Album`, `Review`, tipos de
   navegação).
 
@@ -77,7 +77,8 @@ reescrito a cada alteração). O que fica só no aparelho está em
 
 **reviews**
 - id (uuid)
-- albumId (id do catálogo; vira o MBID da MusicBrainz na Etapa 6)
+- albumId (MBID do release-group no MusicBrainz, desde a Etapa 6)
+- album (resumo enviado pelo app: id, title, artist, year, type — Etapa 6)
 - userId (dono — só ele edita/apaga)
 - author (nome exibido)
 - verdict ("gostei" | "nao_gostei")
@@ -107,7 +108,7 @@ estritamente binário.
 | 3 | Navegação completa (fluxo de autenticação, cadastro, configurações), UX (Lei de Fitts, feedback visual) e acessibilidade (leitores de tela, contraste) | Navegação, usabilidade, acessibilidade |
 | 4 | Persistência local (avaliações e sessão salvas no dispositivo, dados de álbum ainda mockados) | Persistência local, gerenciamento de estado |
 | 5 | **Primeira versão com backend** (Node + Express): contas com senha conferida no servidor e CRUD de avaliações compartilhado entre usuários | Arquitetura cliente-servidor, integração frontend/backend, tratamento de erros |
-| 6 | Integração real com MusicBrainz + Cover Art Archive na busca | Comunicação com APIs externas, desempenho (cache/debounce) |
+| 6 | **Integração com serviço externo**: MusicBrainz (busca, detalhe, faixas, discografia) + Cover Art Archive (capas), com estados de carregamento/sucesso/erro/vazio | Comunicação com APIs externas, protocolo HTTP, tratamento de estados de rede |
 | 7 | Recursos nativos: compartilhar avaliação, notificações, foto de perfil | Recursos nativos do dispositivo, permissões |
 | 8 | Segurança (RLS, validação de entrada) e tratamento de erros em toda a app | Segurança, tratamento de erros |
 | 9 | Testes unitários e de componentes | Testes |
@@ -147,3 +148,12 @@ estritamente binário.
 
 Mudanças de escopo, se necessárias, serão registradas nesta tabela e
 justificadas conforme exigido pelas regras da disciplina.
+
+> **Nota (Etapa 6):** o enunciado pediu integração com um serviço externo
+> por HTTP, com estados de carregamento, sucesso, erro e ausência de dados.
+> Foi feita a integração prevista desde a Etapa 1 (MusicBrainz + Cover Art
+> Archive), substituindo o catálogo mock. Além da busca e das capas, o
+> Detalhe ganhou lista de faixas e "Mais de <artista>" — também dados do
+> serviço, em resposta ao comentário da avaliação oral sobre pouca coisa
+> visual. A avaliação enviada ao backend passou a levar um resumo do álbum.
+> Detalhes em `docs/etapa-06.md`.

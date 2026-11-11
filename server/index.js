@@ -7,6 +7,9 @@ const { data, save, hashPassword, checkPassword } = require('./db');
  * - contas: cadastro e login com senha conferida aqui;
  * - avaliações: criar, listar (feed de todo mundo), editar e apagar.
  *
+ * Etapa 6: cada avaliação guarda também um resumo do álbum (vindo do
+ * MusicBrainz pelo app), para o feed mostrar título e artista direto.
+ *
  * O app nunca decide sozinho se uma avaliação pode ser gravada: ele valida
  * para dar retorno rápido, mas quem garante as regras é o servidor.
  */
@@ -14,6 +17,8 @@ const PORT = process.env.PORT || 3333;
 const MAX_TEXT = 500;
 const MIN_PASSWORD = 6;
 const VERDICTS = ['gostei', 'nao_gostei'];
+const ALBUM_TYPES = ['Álbum', 'EP'];
+const MAX_NAME = 300;
 
 const app = express();
 app.use(express.json());
@@ -56,6 +61,21 @@ function reviewError(verdict, text) {
   if (typeof text !== 'string' || text.trim().length === 0) return 'Escreva sua crítica.';
   if (text.trim().length > MAX_TEXT) return `A crítica pode ter até ${MAX_TEXT} caracteres.`;
   return null;
+}
+
+const isName = (v) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= MAX_NAME;
+
+/**
+ * Confere o resumo do álbum enviado pelo app e devolve só os campos
+ * conhecidos (ou null se for inválido). `id` é o MBID do MusicBrainz.
+ */
+function cleanAlbum(album) {
+  if (!album || typeof album !== 'object') return null;
+  const { id, title, artist, year, type } = album;
+  if (!/^[0-9a-f-]{36}$/i.test(id || '')) return null;
+  if (!isName(title) || !isName(artist) || !ALBUM_TYPES.includes(type)) return null;
+  if (year !== null && !Number.isInteger(year)) return null;
+  return { id: id.toLowerCase(), title: title.trim(), artist: artist.trim(), year, type };
 }
 
 // ---------- rotas ----------
@@ -101,16 +121,18 @@ app.get('/reviews', (req, res) => {
 });
 
 app.post('/reviews', auth, (req, res) => {
-  const { albumId, verdict, text } = req.body || {};
-  if (typeof albumId !== 'string' || !albumId) return res.status(400).json({ error: 'Álbum inválido.' });
+  const { verdict, text } = req.body || {};
+  const album = cleanAlbum((req.body || {}).album);
+  if (!album) return res.status(400).json({ error: 'Álbum inválido.' });
   const error = reviewError(verdict, text);
   if (error) return res.status(400).json({ error });
-  if (data.reviews.some((r) => r.albumId === albumId && r.userId === req.user.id)) {
+  if (data.reviews.some((r) => r.albumId === album.id && r.userId === req.user.id)) {
     return res.status(409).json({ error: 'Você já avaliou este álbum. Edite a avaliação existente.' });
   }
   const review = {
     id: crypto.randomUUID(),
-    albumId,
+    albumId: album.id,
+    album,
     userId: req.user.id,
     author: req.user.name,
     verdict,

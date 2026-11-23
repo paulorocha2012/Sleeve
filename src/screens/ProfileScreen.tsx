@@ -3,17 +3,21 @@ import { CompositeNavigationProp, useNavigation } from '@react-navigation/native
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { AlbumCover } from '@/components/AlbumCover';
 import { ChipGroup } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { ProfileSummary } from '@/components/ProfileSummary';
+import { Avatar } from '@/components/Avatar';
+import { ProfilePhotoMenu } from '@/components/ProfilePhotoMenu';
 import { colors, radius, spacing, typography } from '@/theme/colors';
 import { useReviews } from '@/state/ReviewsContext';
 import { useAuth } from '@/state/AuthContext';
 import { useDiary } from '@/state/DiaryContext';
 import { useAlbums } from '@/state/AlbumsContext';
+import { useProfilePhoto } from '@/state/ProfilePhotoContext';
 import { Album, MainTabParamList, RootStackParamList } from '@/types';
 
 type ProfileNavigation = CompositeNavigationProp<
@@ -45,6 +49,8 @@ export function ProfileScreen() {
   const { getAlbum } = useAlbums();
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<FilterOption>('Gostei');
+  const { photoUri, forgetBrokenPhoto } = useProfilePhoto();
+  const [photoMenu, setPhotoMenu] = useState(false);
 
   const myReviews = useMemo(() => reviews.filter((r) => r.userId === currentUserId), [reviews, currentUserId]);
 
@@ -74,14 +80,6 @@ export function ProfileScreen() {
     gridItems.length === 0
       ? []
       : [...gridItems, ...Array.from({ length: fillers }, (_, i) => ({ key: `vazio-${i}`, description: '' }))];
-  const initials = currentUser
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-
   return (
     <ScreenContainer edges={['top']}>
       <FlatList
@@ -104,12 +102,23 @@ export function ProfileScreen() {
               }}
             />
 
-            <View style={styles.identity} accessible accessibilityLabel={`${currentUser}, ${user?.email ?? ''}`}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarInitials}>{initials}</Text>
+            <View style={styles.identity}>
+              <Pressable
+                onPress={() => setPhotoMenu(true)}
+                accessibilityRole="button"
+                accessibilityLabel={photoUri ? 'Trocar foto de perfil' : 'Adicionar foto de perfil'}
+                accessibilityHint="Abre as opções de câmera e galeria"
+                style={({ pressed }) => [styles.avatarButton, pressed && styles.avatarPressed]}
+              >
+                <Avatar name={currentUser} uri={photoUri} size={76} onError={forgetBrokenPhoto} />
+                <View style={styles.cameraBadge}>
+                  <Feather name="camera" size={14} color={colors.onAccent} />
+                </View>
+              </Pressable>
+              <View accessible accessibilityLabel={`${currentUser}, ${user?.email ?? ''}`}>
+                <Text style={styles.name}>{currentUser}</Text>
+                <Text style={styles.handle}>{user?.email}</Text>
               </View>
-              <Text style={styles.name}>{currentUser}</Text>
-              <Text style={styles.handle}>{user?.email}</Text>
             </View>
 
             <View
@@ -175,6 +184,7 @@ export function ProfileScreen() {
           )
         }
       />
+      <ProfilePhotoMenu visible={photoMenu} onClose={() => setPhotoMenu(false)} />
     </ScreenContainer>
   );
 }
@@ -192,19 +202,27 @@ const styles = StyleSheet.create({
   identity: {
     alignItems: 'center',
   },
-  avatar: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: colors.surfaceAlt,
+  avatarButton: {
+    padding: 4,
+    borderRadius: 44,
+    marginBottom: spacing.sm,
+  },
+  avatarPressed: {
+    opacity: 0.7,
+  },
+  /** Bolinha com a câmera: mostra que a foto pode ser tocada. */
+  cameraBadge: {
+    position: 'absolute',
+    right: 2,
+    bottom: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  avatarInitials: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: colors.text,
   },
   name: {
     textAlign: 'center',

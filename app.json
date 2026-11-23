@@ -36,7 +36,15 @@
     },
     "plugins": [
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O Sleeve usa a câmera para tirar a sua foto de perfil.",
+          "photosPermission": "O Sleeve usa suas fotos para você escolher a foto de perfil.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

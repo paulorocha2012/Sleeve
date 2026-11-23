@@ -11,9 +11,11 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextField } from '@/components/TextField';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
+import { Avatar } from '@/components/Avatar';
 import { colors, radius, spacing, typography } from '@/theme/colors';
 import { useReviews } from '@/state/ReviewsContext';
 import { useAlbums } from '@/state/AlbumsContext';
+import { useProfilePhoto } from '@/state/ProfilePhotoContext';
 import { FeedbackType, useFeedback } from '@/feedback/FeedbackContext';
 import { formatDay } from '@/utils/date';
 import { errorMessage } from '@/services/api';
@@ -49,7 +51,8 @@ interface ExitRequest {
  */
 export function NewReviewScreen({ route, navigation }: Props) {
   const { albumId, reviewId } = route.params;
-  const { reviews, addReview, updateReview, draftFor, saveDraft, discardDraft } = useReviews();
+  const { reviews, currentUser, addReview, updateReview, draftFor, saveDraft, discardDraft } = useReviews();
+  const { photoUri } = useProfilePhoto();
   const { getAlbum } = useAlbums();
   const { showFeedback } = useFeedback();
 
@@ -175,6 +178,13 @@ export function NewReviewScreen({ route, navigation }: Props) {
           </View>
 
           {note && <Text style={styles.note}>{note}</Text>}
+
+          <View style={styles.authorRow} accessible accessibilityLabel={`${editing ? 'Editando' : 'Publicando'} como ${currentUser}`}>
+            <Avatar name={currentUser} uri={photoUri} size={28} />
+            <Text style={styles.authorText}>
+              {editing ? 'Editando' : 'Publicando'} como <Text style={styles.authorName}>{currentUser}</Text>
+            </Text>
+          </View>
 
           <Text style={styles.sectionLabel} accessibilityRole="header">
             Sua avaliação
@@ -305,6 +315,21 @@ const styles = StyleSheet.create({
     fontSize: typography.small,
     color: colors.textMuted,
     marginBottom: spacing.md,
+  },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  authorText: {
+    flex: 1,
+    fontSize: typography.small,
+    color: colors.textMuted,
+  },
+  authorName: {
+    fontWeight: '700',
+    color: colors.text,
   },
   sectionLabel: {
     fontSize: typography.small,

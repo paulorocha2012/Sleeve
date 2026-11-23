@@ -9,8 +9,10 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { AlbumCover } from '@/components/AlbumCover';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { EmptyState } from '@/components/EmptyState';
+import { Avatar } from '@/components/Avatar';
 import { colors, radius, spacing, typography } from '@/theme/colors';
 import { useReviews } from '@/state/ReviewsContext';
+import { useProfilePhoto } from '@/state/ProfilePhotoContext';
 import { MainTabParamList, RootStackParamList, Review } from '@/types';
 
 type FeedNavigation = CompositeNavigationProp<
@@ -28,6 +30,8 @@ type FeedNavigation = CompositeNavigationProp<
 export function FeedScreen() {
   const navigation = useNavigation<FeedNavigation>();
   const { reviews, currentUserId, loading, syncError, refresh } = useReviews();
+  // A foto fica só neste aparelho: aparece nas suas avaliações; nas dos outros, as iniciais.
+  const { photoUri } = useProfilePhoto();
   const listRef = useRef<FlatList<Review>>(null);
   // Cast necessário: no React 19, useRef(null) vira RefObject<T | null>,
   // mas o tipo do useScrollToTop (React Navigation 6) espera RefObject<T>.
@@ -62,6 +66,7 @@ export function FeedScreen() {
           <ReviewCard
             review={item}
             isMine={item.userId === currentUserId}
+            photoUri={item.userId === currentUserId ? photoUri : null}
             onPress={() => navigation.navigate('AlbumDetail', { albumId: item.albumId, album: item.album })}
           />
         )}
@@ -79,7 +84,14 @@ export function FeedScreen() {
   );
 }
 
-function ReviewCard({ review, isMine, onPress }: { review: Review; isMine: boolean; onPress: () => void }) {
+interface ReviewCardProps {
+  review: Review;
+  isMine: boolean;
+  photoUri: string | null;
+  onPress: () => void;
+}
+
+function ReviewCard({ review, isMine, photoUri, onPress }: ReviewCardProps) {
   // Resumo do álbum que veio junto com a avaliação (Etapa 6).
   const album = review.album;
   if (!album) return null;
@@ -102,7 +114,7 @@ function ReviewCard({ review, isMine, onPress }: { review: Review; isMine: boole
             {album.title}
           </Text>
           <Text style={styles.albumSubtitle} numberOfLines={2}>
-            {album.artist} · avaliado por {isMine ? 'você' : review.author}
+            {album.artist}
           </Text>
         </View>
         <VerdictBadge verdict={review.verdict} />
@@ -110,6 +122,12 @@ function ReviewCard({ review, isMine, onPress }: { review: Review; isMine: boole
       <Text style={styles.reviewText} numberOfLines={3}>
         {review.text}
       </Text>
+      <View style={styles.authorRow}>
+        <Avatar name={review.author} uri={photoUri} size={24} />
+        <Text style={styles.authorName} numberOfLines={1}>
+          {isMine ? 'Você' : review.author}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -180,6 +198,18 @@ const styles = StyleSheet.create({
     fontSize: typography.small,
     color: colors.textMuted,
     marginTop: 2,
+  },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: 2,
+  },
+  authorName: {
+    flex: 1,
+    fontSize: typography.small,
+    fontWeight: '600',
+    color: colors.textMuted,
   },
   reviewText: {
     fontSize: typography.body - 1,

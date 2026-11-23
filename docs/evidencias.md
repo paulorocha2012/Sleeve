@@ -93,3 +93,21 @@ captura 04 foi tirada depois de recarregar a página.
 
 Observação: na captura 09, "Leitor de tela: Ativado" é como o navegador
 automatizado usado nas capturas se apresenta, não uma configuração do app.
+
+## Etapa 7 — Estado global e recurso nativo
+
+Evidência principal: código em `src/state/ProfilePhotoContext.tsx`
+(estado global), `src/services/photoPicker.ts` (câmera, galeria,
+permissão e falhas), `src/components/ProfilePhotoMenu.tsx` e nas quatro
+telas que usam a foto, descritas em `docs/etapa-07.md`.
+
+Vídeo complementar: `docs/mockups/etapa-07/demo-foto-perfil.mp4` (46 s),
+gravado com o bundle web do app (390×844): Perfil sem foto → escolher da
+galeria → foto no Perfil e nos seus cartões do Feed → "Editando como" na
+avaliação → recarregar a página (a foto continua) → Configurações →
+Remover foto → iniciais de volta.
+
+Observações: o ambiente de gravação não tinha acesso ao MusicBrainz, por
+isso as capas aparecem com a inicial e o Detalhe mostra o aviso de
+conexão (estados da Etapa 6). A recusa da permissão da câmera só pode ser
+testada no celular (roteiro na seção 9 de `docs/etapa-07.md`).

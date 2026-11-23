@@ -1,7 +1,7 @@
 # Estrutura do código — Sleeve
 
 Mapa de onde fica cada coisa e por onde os dados passam. Atualizado a cada
-etapa (última revisão: Etapa 6).
+etapa (última revisão: Etapa 7).
 
 ## Pastas
 
@@ -20,8 +20,8 @@ src/
 │   ├── SearchScreen.tsx        busca no MusicBrainz (Etapa 6)
 │   ├── AlbumDetailScreen.tsx   faixas, escutas, linha do tempo, "Mais de ..."
 │   ├── NewReviewScreen.tsx     nova avaliação, edição e rascunho
-│   ├── ProfileScreen.tsx       números, resumo e grade filtrável
-│   └── SettingsScreen.tsx      dados salvos, apagar dados, sair
+│   ├── ProfileScreen.tsx       foto, números, resumo e grade filtrável
+│   └── SettingsScreen.tsx      foto de perfil, dados salvos, apagar dados, sair
 ├── components/              peças visuais reutilizáveis
 │   ├── AlbumTimeline.tsx       linha do tempo do Detalhe (Etapa 4)
 │   ├── ProfileSummary.tsx      barra + gráfico do Perfil (Etapa 4)
@@ -31,15 +31,19 @@ src/
 │   ├── ArtistAlbums.tsx        faixa "Mais de <artista>" (Etapa 6)
 │   ├── LoadingState.tsx        indicador + texto "carregando" (Etapa 6)
 │   ├── InlineError.tsx         erro com "Tentar de novo" dentro de uma seção (Etapa 6)
+│   ├── Avatar.tsx              círculo com foto de perfil ou iniciais (Etapa 7)
+│   ├── ProfilePhotoMenu.tsx    menu câmera/galeria/remover + falhas (Etapa 7)
 │   └── ...                     botões, campos, chips, capa, cabeçalho
 ├── state/                   dados compartilhados entre telas (Context)
 │   ├── AuthContext.tsx         sessão (login/cadastro no backend)
 │   ├── ReviewsContext.tsx      avaliações (backend) + rascunhos (aparelho)
 │   ├── DiaryContext.tsx        escutas + "Quero ouvir" (Etapa 4)
-│   └── AlbumsContext.tsx       álbuns já abertos, salvos no aparelho (Etapa 6)
+│   ├── AlbumsContext.tsx       álbuns já abertos, salvos no aparelho (Etapa 6)
+│   └── ProfilePhotoContext.tsx foto de perfil, estado global (Etapa 7)
 ├── services/
 │   ├── api.ts                  única função que faz HTTP para o backend (Etapa 5)
 │   ├── musicbrainz.ts          MusicBrainz + Cover Art Archive (Etapa 6)
+│   ├── photoPicker.ts          câmera e galeria do aparelho (Etapa 7)
 │   └── useRequest.ts           estados de uma consulta: carregando/sucesso/vazio/erro
 ├── storage/                 acesso ao armazenamento do aparelho (Etapa 4)
 │   ├── storage.ts              chaves + loadJSON / saveJSON
@@ -56,8 +60,8 @@ docs/                        documentação de cada etapa
 
 Regra de separação: a **tela** decide o que mostrar e para onde ir, o
 **componente** decide como desenhar, o **state** guarda os dados, o
-**storage** grava e lê do aparelho, o **service** conversa com o servidor
-e com o MusicBrainz,
+**storage** grava e lê do aparelho, o **service** conversa com o servidor,
+com o MusicBrainz e com os recursos do aparelho (câmera/galeria),
 o **tema** guarda os valores visuais.
 
 ## Ordem dos Providers (App.tsx)
@@ -65,11 +69,12 @@ o **tema** guarda os valores visuais.
 ```text
 SafeAreaProvider
 └── AuthProvider              sessão (os outros precisam saber quem está logado)
-    └── AlbumsProvider        álbuns já abertos (Etapa 6)
-        └── ReviewsProvider   avaliações e rascunhos
-            └── DiaryProvider escutas e "Quero ouvir"
-                └── FeedbackProvider
-                    └── RootNavigator
+    └── ProfilePhotoProvider  foto de perfil (Etapa 7)
+        └── AlbumsProvider    álbuns já abertos (Etapa 6)
+            └── ReviewsProvider   avaliações e rascunhos
+                └── DiaryProvider escutas e "Quero ouvir"
+                    └── FeedbackProvider
+                        └── RootNavigator
 ```
 
 ## Caminho de um dado
@@ -114,6 +119,18 @@ AlbumDetailScreen   getAlbumDetails → rememberAlbum (sleeve:albuns)
 AlbumCover          <Image uri="coverartarchive.org/release-group/<id>/front-250">
 ```
 
+Exemplo com o recurso nativo: escolher a foto de perfil (Etapa 7).
+
+```text
+ProfileScreen         toque no avatar → ProfilePhotoMenu
+ProfilePhotoMenu      "Escolher da galeria" → choosePhoto('library')
+photoPicker.ts        launchImageLibraryAsync → recorte → copia para Documentos
+                      ← { status: 'ok', uri }  (ou canceled / denied / unavailable / error)
+ProfilePhotoContext   setPhotos({ [userId]: uri }) → grava 'sleeve:fotos-perfil'
+                      ↓ Perfil, Configurações, Feed e Nova avaliação redesenham
+ProfilePhotoMenu      aviso "Foto de perfil atualizada"
+```
+
 E ao abrir o app:
 
 ```text
@@ -142,4 +159,7 @@ RootNavigator       espera auth, reviews e diary ficarem ready
 | Mudar o tempo de espera da busca | `SEARCH_DELAY_MS` em `SearchScreen.tsx` |
 | Mudar quantas faixas aparecem antes de "Mostrar todas" | `PREVIEW` em `TrackList.tsx` |
 | Tempo-limite / novas tentativas do MusicBrainz | `TIMEOUT_MS`, `MAX_RETRIES`, `RETRY_DELAY_MS` em `musicbrainz.ts` |
+| Mudar a compressão/recorte da foto de perfil | `PICKER_OPTIONS` em `services/photoPicker.ts` |
+| Mudar o texto do pedido de permissão da câmera | plugin `expo-image-picker` no `app.json` |
+| Mudar as mensagens de falha da câmera/galeria | `choose()` em `components/ProfilePhotoMenu.tsx` |
 | Tamanho da capa baixada | `coverUrl` (250 ou 500) e a regra `size > 100` em `AlbumCover.tsx` |

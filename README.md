@@ -26,6 +26,10 @@ em texto escrita por quem avaliou.
   (capas). Sem chave nem conta — nada sensível no repositório.
 - **Persistência local**: AsyncStorage (Etapa 4) — sessão, rascunhos,
   escutas, lista "Quero ouvir" e cache do feed ficam salvos no aparelho.
+- **Estado global**: Context API do React — sessão, avaliações, diário,
+  álbuns, avisos e, desde a Etapa 7, a foto de perfil.
+- **Recurso nativo** (Etapa 7): câmera e galeria (`expo-image-picker`) e
+  arquivos do app (`expo-file-system`) para a foto de perfil.
 
 Detalhes e justificativas técnicas completas em
 [`docs/proposta.md`](docs/proposta.md), [`docs/arquitetura.md`](docs/arquitetura.md)
@@ -33,8 +37,9 @@ e, para o que foi implementado em cada etapa, em
 [`docs/etapa-02.md`](docs/etapa-02.md) (protótipo de interface),
 [`docs/etapa-03.md`](docs/etapa-03.md) (navegação, UX e acessibilidade) e
 [`docs/etapa-04.md`](docs/etapa-04.md) (persistência local),
-[`docs/etapa-05.md`](docs/etapa-05.md) (primeira versão com backend) e
-[`docs/etapa-06.md`](docs/etapa-06.md) (integração com o MusicBrainz). O mapa do
+[`docs/etapa-05.md`](docs/etapa-05.md) (primeira versão com backend),
+[`docs/etapa-06.md`](docs/etapa-06.md) (integração com o MusicBrainz) e
+[`docs/etapa-07.md`](docs/etapa-07.md) (estado global e foto de perfil). O mapa do
 código (pastas, caminho dos dados, onde mexer) está em
 [`docs/estrutura.md`](docs/estrutura.md).
 
@@ -86,6 +91,11 @@ Serviço externo (Etapa 6): busca, carregando/sucesso/erro/sem resultado,
 faixas, "Mais de ..." e envio da avaliação com o resumo do álbum em
 [`docs/etapa-06.md`](docs/etapa-06.md#7-instruções-para-executar-e-testar).
 
+Estado global e recurso nativo (Etapa 7): galeria, câmera (permitir,
+negar, sem câmera), cancelar, remover e a foto aparecendo em Perfil,
+Configurações, Feed e Nova avaliação em
+[`docs/etapa-07.md`](docs/etapa-07.md#9-instruções-para-execução-e-teste).
+
 Persistência (Etapa 4): roteiro em
 [`docs/etapa-04.md`](docs/etapa-04.md#6-instruções-para-execução-e-teste),
 incluindo como verificar os dados depois de fechar e reabrir o app.
@@ -96,6 +106,20 @@ fechar com rascunho (confirmação) → publicar (aviso "Avaliação publicada")
 → Perfil → toque numa capa → Configurações → Sair da conta.
 
 ## Funcionalidades implementadas
+
+### Etapa 7 — estado global e recurso nativo
+
+- **Foto de perfil** tirada com a **câmera** ou escolhida da **galeria**,
+  com recorte quadrado. Menu no Perfil (toque no avatar) e em
+  Configurações: Tirar foto, Escolher da galeria, Remover foto.
+- A foto é um **estado global** (`ProfilePhotoContext`): aparece ao mesmo
+  tempo no Perfil, em Configurações, nos seus cartões do Feed e em
+  "Publicando como" na Nova avaliação. Fica salva no aparelho, uma por conta.
+- Permissão da câmera pedida só quando é usada; recusa, câmera
+  indisponível, cancelamento e arquivo perdido têm cada um a sua resposta
+  (diálogo com "Abrir Ajustes", aviso para usar a galeria, volta às
+  iniciais).
+- Detalhes em [`docs/etapa-07.md`](docs/etapa-07.md).
 
 ### Etapa 6 — integração com serviço externo
 
@@ -182,16 +206,15 @@ fechar com rascunho (confirmação) → publicar (aviso "Avaliação publicada")
 
 ## Funcionalidades previstas (próximas etapas)
 
-- Busca real de álbuns/EPs via MusicBrainz + Cover Art Archive (capas reais
-  no lugar do placeholder com a inicial do título).
-- Recursos nativos, testes automatizados,
-  otimização de desempenho e build de publicação.
+- Segurança e tratamento de erros, testes automatizados, otimização de
+  desempenho e build de publicação.
 
 Roadmap completo em [`docs/arquitetura.md`](docs/arquitetura.md#evolução-por-etapa-roadmap).
 
-## Limitações conhecidas (Etapa 5)
+## Limitações conhecidas (Etapa 7)
 
 - O servidor roda no PC: o celular precisa estar na mesma rede.
-- Escutas, "Quero ouvir" e rascunhos continuam só no aparelho.
-- Catálogo de álbuns é mock (fixo no código), sem busca real via API.
+- Escutas, "Quero ouvir", rascunhos e a foto de perfil continuam só no
+  aparelho (outras pessoas não veem a sua foto).
+- MusicBrainz limitado a 1 requisição por segundo; sem cache das consultas.
 - Sem testes automatizados ainda.

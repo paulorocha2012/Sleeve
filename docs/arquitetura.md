@@ -46,8 +46,10 @@
 - `theme/` — tokens de cor/espaçamento/raio/tipografia/alvo de toque
   usados por todas as telas (contraste e tamanhos revisados na Etapa 3).
 - `state/` — estado compartilhado entre telas: `AuthContext` (sessão),
-  `ReviewsContext` (avaliações e rascunhos) e `DiaryContext` (escutas e
-  "Quero ouvir"). Desde a Etapa 4 todos salvam no aparelho.
+  `ReviewsContext` (avaliações e rascunhos), `DiaryContext` (escutas e
+  "Quero ouvir"), `AlbumsContext` (álbuns já abertos, Etapa 6) e
+  `ProfilePhotoContext` (foto de perfil, Etapa 7). Desde a Etapa 4 todos
+  salvam no aparelho.
 - `storage/` — acesso ao AsyncStorage (`storage.ts`) e o hook
   `usePersistentState`, usado pelos contexts no lugar de `useState`
   (Etapa 4).
@@ -56,7 +58,8 @@
   mock saiu na Etapa 6.
 - `services/` — comunicação por rede: backend próprio (`api.ts`, Etapa 5),
   MusicBrainz + Cover Art Archive (`musicbrainz.ts`, Etapa 6) e o hook
-  `useRequest`, que dá os estados de cada consulta.
+  `useRequest`, que dá os estados de cada consulta. Também os recursos do
+  aparelho: câmera e galeria (`photoPicker.ts`, Etapa 7).
 - `types/` — tipos TypeScript do domínio (`Album`, `Review`, tipos de
   navegação).
 
@@ -109,7 +112,7 @@ estritamente binário.
 | 4 | Persistência local (avaliações e sessão salvas no dispositivo, dados de álbum ainda mockados) | Persistência local, gerenciamento de estado |
 | 5 | **Primeira versão com backend** (Node + Express): contas com senha conferida no servidor e CRUD de avaliações compartilhado entre usuários | Arquitetura cliente-servidor, integração frontend/backend, tratamento de erros |
 | 6 | **Integração com serviço externo**: MusicBrainz (busca, detalhe, faixas, discografia) + Cover Art Archive (capas), com estados de carregamento/sucesso/erro/vazio | Comunicação com APIs externas, protocolo HTTP, tratamento de estados de rede |
-| 7 | Recursos nativos: compartilhar avaliação, notificações, foto de perfil | Recursos nativos do dispositivo, permissões |
+| 7 | **Estado global e recurso nativo**: foto de perfil pela câmera ou galeria, compartilhada entre Perfil, Configurações, Feed e Nova avaliação (`ProfilePhotoContext`) | Gerenciamento de estado global, recursos nativos do dispositivo, permissões |
 | 8 | Segurança (RLS, validação de entrada) e tratamento de erros em toda a app | Segurança, tratamento de erros |
 | 9 | Testes unitários e de componentes | Testes |
 | 10 | Otimização de listas/imagens e build de publicação (EAS) | Desempenho, preparação para publicação |
@@ -157,3 +160,10 @@ justificadas conforme exigido pelas regras da disciplina.
 > serviço, em resposta ao comentário da avaliação oral sobre pouca coisa
 > visual. A avaliação enviada ao backend passou a levar um resumo do álbum.
 > Detalhes em `docs/etapa-06.md`.
+
+> **Nota (Etapa 7):** o enunciado pediu um estado global e pelo menos um
+> recurso nativo. Dos recursos previstos (compartilhar, notificações, foto
+> de perfil), foi feita só a foto de perfil, com câmera e galeria, porque
+> ela é ao mesmo tempo o recurso nativo e um estado usado por quatro telas.
+> A foto fica só no aparelho (não vai ao backend). Detalhes em
+> `docs/etapa-07.md`.

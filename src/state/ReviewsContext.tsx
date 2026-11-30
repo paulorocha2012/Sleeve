@@ -31,6 +31,17 @@ interface ReviewsContextValue {
 
 const ReviewsContext = createContext<ReviewsContextValue | undefined>(undefined);
 
+type FeedResult = { list: Review[] } | { error: string };
+
+/** GET /reviews sem mexer em estado nenhum: devolve a lista ou a mensagem de erro. */
+async function requestFeed(): Promise<FeedResult> {
+  try {
+    return { list: await api<Review[]>('/reviews') };
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+}
+
 /**
  * Avaliações e rascunhos.
  *
@@ -44,7 +55,9 @@ const ReviewsContext = createContext<ReviewsContextValue | undefined>(undefined)
 export function ReviewsProvider({ children }: { children: React.ReactNode }) {
   const [reviews, setReviews, reviewsReady] = usePersistentState<Review[]>(KEYS.feedCache, []);
   const [drafts, setDrafts, draftsReady] = usePersistentState<Draft[]>(KEYS.drafts, []);
-  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  /** Conta cujo feed já foi buscado depois de entrar (para saber se ainda está carregando). */
+  const [syncedUser, setSyncedUser] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const { user, token, signOut } = useAuth();
   const currentUser = user?.name ?? DEMO_USER_NAME;
@@ -63,22 +76,41 @@ export function ReviewsProvider({ children }: { children: React.ReactNode }) {
     [signOut],
   );
 
+  /** Aplica o resultado de `requestFeed`: lista nova ou mensagem de erro (o cache continua na tela). */
+  const applyFeed = useCallback(
+    (result: FeedResult) => {
+      if ('list' in result) {
+        setReviews(result.list);
+        setSyncError(null);
+      } else {
+        setSyncError(result.error);
+      }
+    },
+    [setReviews],
+  );
+
+  /** "Puxar para atualizar" e o botão "Tentar de novo" do Feed. */
   const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      setReviews(await api<Review[]>('/reviews'));
-      setSyncError(null);
-    } catch (error) {
-      setSyncError(errorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, [setReviews]);
+    setRefreshing(true);
+    applyFeed(await requestFeed());
+    setRefreshing(false);
+  }, [applyFeed]);
 
   // Busca o feed sempre que alguém entra na conta (e ao abrir o app logado).
   useEffect(() => {
-    if (currentUserId) refresh();
-  }, [currentUserId, refresh]);
+    if (!currentUserId) return;
+    let active = true;
+    requestFeed().then((result) => {
+      if (!active) return;
+      applyFeed(result);
+      setSyncedUser(currentUserId);
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentUserId, applyFeed]);
+
+  const loading = refreshing || (currentUserId !== null && syncedUser !== currentUserId);
 
   const value = useMemo<ReviewsContextValue>(() => {
     const isMyDraft = (d: Draft, albumId: string) => d.albumId === albumId && d.author === currentUser;

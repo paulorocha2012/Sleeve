@@ -31,29 +31,34 @@ export function useRequest<T>(
   deps: unknown[],
   isEmpty: (data: T) => boolean = isEmptyDefault,
 ) {
-  const [state, setState] = useState<RequestState<T>>(load ? { status: 'loading' } : { status: 'idle' });
   const [attempt, setAttempt] = useState(0);
+  // Cada consulta tem uma "chave" (as deps + a tentativa). A resposta só vale
+  // para a chave que a pediu: se a chave mudou, a tela volta a "carregando".
+  const key = JSON.stringify([...deps, attempt]);
+  const [result, setResult] = useState<{ key: string; state: RequestState<T> } | null>(null);
 
   useEffect(() => {
-    if (!load) {
-      setState({ status: 'idle' });
-      return;
-    }
+    if (!load) return;
     let active = true;
-    setState({ status: 'loading' });
     load()
       .then((data) => {
-        if (active) setState(isEmpty(data) ? { status: 'empty' } : { status: 'success', data });
+        if (active) setResult({ key, state: isEmpty(data) ? { status: 'empty' } : { status: 'success', data } });
       })
       .catch((error) => {
-        if (active) setState({ status: 'error', message: errorMessage(error) });
+        if (active) setResult({ key, state: { status: 'error', message: errorMessage(error) } });
       });
     return () => {
       active = false;
     };
-    // `load` é recriada a cada render; quem decide quando buscar de novo são as deps.
+    // `load` é recriada a cada render; quem decide quando buscar de novo é a chave.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, attempt]);
+  }, [key, load === null]);
+
+  const state: RequestState<T> = !load
+    ? { status: 'idle' }
+    : result?.key === key
+      ? result.state
+      : { status: 'loading' };
 
   return { ...state, retry: () => setAttempt((n) => n + 1) } as RequestState<T> & { retry: () => void };
 }

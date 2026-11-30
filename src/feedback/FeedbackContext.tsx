@@ -35,7 +35,8 @@ const ICONS: Record<FeedbackType, React.ComponentProps<typeof Feather>['name']> 
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const [message, setMessage] = useState<FeedbackMessage | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const anim = useRef(new Animated.Value(0)).current;
+  // useState (e não useRef) porque o valor é lido durante a renderização (no `style`).
+  const [anim] = useState(() => new Animated.Value(0));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
 

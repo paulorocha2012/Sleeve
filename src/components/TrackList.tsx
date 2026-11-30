@@ -39,15 +39,7 @@ export function TrackList({ state, onRetry }: TrackListProps) {
   const totalMs = discs.reduce((sum, d) => sum + d.tracks.reduce((s, t) => s + (t.length ?? 0), 0), 0);
   const minutes = Math.round(totalMs / 60000);
 
-  // Corta a lista nas primeiras faixas, mesmo que atravesse discos.
-  let left = showAll ? Infinity : PREVIEW;
-  const visible = discs
-    .map((disc) => {
-      const tracks = disc.tracks.slice(0, Math.max(left, 0));
-      left -= tracks.length;
-      return { ...disc, tracks };
-    })
-    .filter((disc) => disc.tracks.length > 0);
+  const visible = showAll ? discs : firstTracks(discs, PREVIEW);
 
   return (
     <View>
@@ -92,6 +84,19 @@ export function TrackList({ state, onRetry }: TrackListProps) {
       )}
     </View>
   );
+}
+
+/** Corta a lista nas primeiras `limit` faixas, mesmo que atravesse discos. */
+export function firstTracks(discs: Disc[], limit: number): Disc[] {
+  const result: Disc[] = [];
+  let left = limit;
+  for (const disc of discs) {
+    if (left <= 0) break;
+    const tracks = disc.tracks.slice(0, left);
+    left -= tracks.length;
+    result.push({ ...disc, tracks });
+  }
+  return result;
 }
 
 const styles = StyleSheet.create({

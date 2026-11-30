@@ -1,13 +1,36 @@
+# ---------------------------------------------------------------
+# Informações sensíveis (Etapa 8): NUNCA vão para o repositório.
+# Os modelos sem valores reais ficam em .env.example e server/.env.example.
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+# certificados e chaves (HTTPS do servidor)
+*.pem
+*.key
+*.crt
+*.p12
+# banco do servidor: tem contas (hash de senha) e sessões (hash de token)
+server/data.json
+server/data.json.tmp
+
+# ---------------------------------------------------------------
+# Gerados automaticamente
+# ---------------------------------------------------------------
 node_modules/
 .expo/
 dist/
 web-build/
+coverage/
+ios/
+android/
+
+# ---------------------------------------------------------------
+# Sistema e logs
+# ---------------------------------------------------------------
 npm-debug.*
 *.log
 .DS_Store
-ios/
-android/
-.env
-
-# dados do backend local (gerado ao rodar o servidor)
-server/data.json

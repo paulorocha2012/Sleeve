@@ -4,7 +4,7 @@ import { DEMO_USER_NAME } from '@/state/AuthContext';
 /**
  * Dados de exemplo gravados só na primeira vez que o app abre (quando as
  * chaves ainda não existem no aparelho). Depois disso, o que vale é o que
- * está salvo. As avaliações de exemplo ficam no servidor (`server/db.js`).
+ * está salvo. As avaliações de exemplo ficam no servidor (`server/src/seed.js`).
  *
  * Desde a Etapa 6 os ids são MBIDs reais do MusicBrainz, então capa, faixas
  * e "Mais do artista" funcionam para esses álbuns também.

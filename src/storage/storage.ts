@@ -4,9 +4,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * Chaves usadas no AsyncStorage. Cada chave guarda um JSON com uma lista
  * (ou objeto) inteira — ver docs/etapa-04.md para o formato de cada uma.
  * Desde a Etapa 5 as avaliações vivem no backend; aqui fica só um cache.
+ * Nada sensível fica aqui: o token de sessão vai para o SecureStore (Etapa 8).
  */
 export const KEYS = {
-  session: 'sleeve:sessao',
+  /**
+   * Onde a sessão ficava até a Etapa 7. Desde a Etapa 8 a sessão (com o
+   * token) fica no armazenamento seguro (`secureStorage.ts`); esta chave só
+   * é lida uma vez, para mover a sessão antiga de lugar e apagá-la daqui.
+   */
+  legacySession: 'sleeve:sessao',
   /** Cópia do último feed recebido do servidor (Etapa 5). */
   feedCache: 'sleeve:feed-cache',
   drafts: 'sleeve:rascunhos',

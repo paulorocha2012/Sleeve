@@ -1,10 +1,9 @@
 import React, { createContext, useCallback, useContext, useMemo } from 'react';
 import { Session, User } from '@/types';
-import { KEYS } from '@/storage/storage';
-import { usePersistentState } from '@/storage/usePersistentState';
+import { useSecureSession } from '@/storage/useSecureSession';
 import { api } from '@/services/api';
 
-/** Nome da conta de demonstração criada pelo servidor (paulo@sleeve.app / 123456). */
+/** Nome usado quando ainda não há ninguém logado (conta de demonstração paulo@sleeve.app). */
 export const DEMO_USER_NAME = 'Paulo R.';
 
 interface AuthContextValue {
@@ -22,14 +21,16 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 /**
  * Sessão do usuário. Desde a Etapa 5 o login é feito no backend: ele confere
- * a senha e devolve `{ user, token }`. Essa sessão continua salva no
- * aparelho (`sleeve:sessao`), então quem fecha o app logado já abre nas abas.
- * Se o servidor recusar o token depois (401), o `ReviewsContext` chama `signOut`.
+ * a senha e devolve `{ user, token }`. Essa sessão fica salva no aparelho,
+ * então quem fecha o app logado já abre nas abas.
+ *
+ * Etapa 8: a sessão fica no armazenamento seguro (Keychain/Keystore, ver
+ * `useSecureSession`), não mais no AsyncStorage. O token vence no servidor
+ * (30 dias por padrão); quando ele recusa o token (401), o `ReviewsContext`
+ * chama `signOut`. A senha nunca é guardada no aparelho.
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [saved, setSession, ready] = usePersistentState<Session | null>(KEYS.session, null);
-  // Sessões da Etapa 4 eram só { name, email }, sem token: valem como deslogado.
-  const session = saved && 'token' in saved ? saved : null;
+  const [session, setSession, ready] = useSecureSession();
 
   const signIn = useCallback(async (email: string, password: string) => {
     const next = await api<Session>('/auth/login', { method: 'POST', body: { email, password } });
@@ -64,9 +65,4 @@ export function useAuth() {
     throw new Error('useAuth precisa ser usado dentro de um AuthProvider');
   }
   return ctx;
-}
-
-/** Validação simples de formato de e-mail, só para dar feedback imediato no formulário. */
-export function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }

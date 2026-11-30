@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { Album, Disc } from '@/types';
 import { ApiError } from './api';
+import { COVER_ART_URL, MUSICBRAINZ_URL } from './endpoints';
 
 /**
  * Integração com o serviço externo da Etapa 6: MusicBrainz (dados dos
@@ -15,9 +16,8 @@ import { ApiError } from './api';
  * - transforma qualquer falha em `ApiError` com mensagem em português.
  *
  * O formato completo das respostas está em docs/etapa-06.md.
+ * Os endereços (sempre https) ficam em `endpoints.ts` (Etapa 8).
  */
-const MB_URL = 'https://musicbrainz.org/ws/2';
-const CAA_URL = 'https://coverartarchive.org';
 const USER_AGENT = 'Sleeve/0.6 ( https://github.com/paulorocha2012/Sleeve )';
 /** Intervalo mínimo entre duas requisições (regra do MusicBrainz: 1 por segundo). */
 const MIN_INTERVAL_MS = 1100;
@@ -96,7 +96,7 @@ async function mbGet<T>(path: string, params: Record<string, string> = {}, attem
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
   try {
-    res = await fetch(`${MB_URL}${path}?${queryString(params)}`, {
+    res = await fetch(`${MUSICBRAINZ_URL}${path}?${queryString(params)}`, {
       headers: Platform.OS === 'web' ? { Accept: 'application/json' } : { Accept: 'application/json', 'User-Agent': USER_AGENT },
       signal: controller.signal,
     });
@@ -236,5 +236,5 @@ export async function getArtistAlbums(artistId: string, exceptId: string): Promi
  * para o arquivo da imagem (ou responde 404 se o álbum não tem capa).
  */
 export function coverUrl(albumId: string, size: 250 | 500 = 250) {
-  return `${CAA_URL}/release-group/${albumId}/front-${size}`;
+  return `${COVER_ART_URL}/release-group/${albumId}/front-${size}`;
 }

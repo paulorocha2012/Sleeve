@@ -6,23 +6,19 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextField } from '@/components/TextField';
 import { colors, spacing, touch, typography } from '@/theme/colors';
-import { isValidEmail, useAuth } from '@/state/AuthContext';
+import { useAuth } from '@/state/AuthContext';
 import { useFeedback } from '@/feedback/FeedbackContext';
 import { ApiError, errorMessage } from '@/services/api';
 import { RootStackParamList } from '@/types';
+import { LoginErrors, validateLogin } from '@/validation/forms';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
-
-interface Errors {
-  email?: string;
-  password?: string;
-}
 
 /**
  * Login (sem sessão). Valida os campos no app e manda e-mail + senha para o
  * backend, que confere a senha (Etapa 5). Mostra "Entrando…" enquanto espera;
  * senha errada aparece no campo, falta de conexão aparece num aviso.
- * Conta de demonstração: paulo@sleeve.app / 123456.
+ * Regras dos campos em `validation/forms.ts` (Etapa 8).
  */
 export function LoginScreen({ navigation }: Props) {
   const { signIn } = useAuth();
@@ -31,19 +27,11 @@ export function LoginScreen({ navigation }: Props) {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<LoginErrors>({});
   const [loading, setLoading] = useState(false);
 
-  function validate(): Errors {
-    const next: Errors = {};
-    if (!email.trim()) next.email = 'Informe seu e-mail.';
-    else if (!isValidEmail(email)) next.email = 'Esse e-mail não parece válido. Confira se tem "@" e domínio (ex.: voce@email.com).';
-    if (!password) next.password = 'Informe sua senha.';
-    return next;
-  }
-
   async function handleSubmit() {
-    const found = validate();
+    const found = validateLogin(email, password);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       // Os erros aparecem junto de cada campo; para quem usa leitor de tela,
@@ -60,6 +48,7 @@ export function LoginScreen({ navigation }: Props) {
       setLoading(false);
       // 401 = e-mail ou senha incorretos → mostra no campo de senha.
       if (error instanceof ApiError && error.status === 401) setErrors({ password: error.message });
+      // 429 = muitas tentativas (Etapa 8): o aviso já traz quanto tempo esperar.
       else showFeedback(errorMessage(error), 'error');
     }
   }

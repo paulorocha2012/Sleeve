@@ -20,6 +20,7 @@ import { useAlbums } from '@/state/AlbumsContext';
 import { useDiary } from '@/state/DiaryContext';
 import { useFeedback } from '@/feedback/FeedbackContext';
 import { formatDay } from '@/utils/date';
+import { buildHistory, listenSummary, verdictCounts } from '@/utils/albumHistory';
 import { errorMessage } from '@/services/api';
 import { Disc, Listen, Review, RootStackParamList } from '@/types';
 
@@ -97,47 +98,21 @@ export function AlbumDetailScreen({ route, navigation }: Props) {
   }
 
   const reviews = reviewsForAlbum(albumId);
-  const likedCount = reviews.filter((r) => r.verdict === 'gostei').length;
-  const dislikedCount = reviews.length - likedCount;
+  const { liked: likedCount, disliked: dislikedCount } = verdictCounts(reviews);
   const myReview = myReviewFor(albumId);
   const draft = draftFor(albumId);
   const listens = listensFor(albumId);
   const wanted = isWanted(albumId);
   const wantItem = myWantList.find((w) => w.albumId === albumId);
 
-  // Monta a linha do tempo juntando tudo que o usuário fez com o álbum.
-  const events: TimelineEvent[] = [
-    ...listens.map((l, i) => ({
-      id: l.id,
-      date: l.date,
-      icon: 'headphones' as const,
-      text: i === listens.length - 1 ? 'Primeira escuta' : 'Ouviu de novo',
-      onRemove: () => setListenToRemove(l),
-    })),
-    ...(myReview
-      ? [{
-          id: `review-${myReview.id}`,
-          date: myReview.createdAt,
-          icon: (myReview.verdict === 'gostei' ? 'thumbs-up' : 'thumbs-down') as TimelineEvent['icon'],
-          text: myReview.verdict === 'gostei' ? 'Avaliou: gostei' : 'Avaliou: não gostei',
-        }]
-      : []),
-    ...(myReview?.updatedAt
-      ? [{ id: `edit-${myReview.id}`, date: myReview.updatedAt, icon: 'edit-3' as const, text: 'Editou a avaliação' }]
-      : []),
-    ...(wantItem
-      ? [{ id: 'want', date: wantItem.addedAt, icon: 'bookmark' as const, text: 'Guardou para ouvir depois' }]
-      : []),
-  ].sort((a, b) => b.date.localeCompare(a.date));
+  // Linha do tempo com tudo que o usuário fez com o álbum (montada em utils/albumHistory.ts).
+  const events: TimelineEvent[] = buildHistory({ listens, myReview, wantItem }).map(({ listen, ...event }) => ({
+    ...event,
+    onRemove: listen ? () => setListenToRemove(listen) : undefined,
+  }));
 
   const visibleEvents = showAll ? events : events.slice(0, TIMELINE_PREVIEW);
-
-  const summary =
-    listens.length === 0
-      ? 'Você ainda não registrou nenhuma escuta.'
-      : `Ouvido ${listens.length === 1 ? '1 vez' : `${listens.length} vezes`}. Primeira escuta em ${formatDay(
-          listens[listens.length - 1].date,
-        )}.`;
+  const summary = listenSummary(listens);
 
   const footerLabel = myReview ? 'Editar sua avaliação' : draft ? 'Continuar rascunho' : 'Avaliar este álbum';
 

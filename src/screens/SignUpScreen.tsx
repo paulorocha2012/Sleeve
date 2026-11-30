@@ -6,17 +6,13 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextField } from '@/components/TextField';
 import { colors, spacing, typography } from '@/theme/colors';
-import { isValidEmail, useAuth } from '@/state/AuthContext';
+import { useAuth } from '@/state/AuthContext';
 import { useFeedback } from '@/feedback/FeedbackContext';
 import { ApiError, errorMessage } from '@/services/api';
 import { RootStackParamList } from '@/types';
+import { fixFieldsMessage, LIMITS, SignUpErrors, SignUpField as Field, validateSignUp } from '@/validation/forms';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
-
-type Field = 'name' | 'email' | 'password' | 'confirm';
-type Errors = Partial<Record<Field, string>>;
-
-const MIN_PASSWORD = 6;
 
 /**
  * Tela "Criar conta" (nova na Etapa 3 — na Etapa 2 o link "Criar conta" do
@@ -34,7 +30,7 @@ export function SignUpScreen({ navigation }: Props) {
   const confirmRef = useRef<TextInputInstance>(null);
 
   const [values, setValues] = useState<Record<Field, string>>({ name: '', email: '', password: '', confirm: '' });
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<SignUpErrors>({});
   const [loading, setLoading] = useState(false);
 
   function update(field: Field, value: string) {
@@ -42,24 +38,12 @@ export function SignUpScreen({ navigation }: Props) {
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
   }
 
-  function validate(): Errors {
-    const next: Errors = {};
-    if (values.name.trim().length < 2) next.name = 'Informe seu nome (pelo menos 2 letras).';
-    if (!values.email.trim()) next.email = 'Informe seu e-mail.';
-    else if (!isValidEmail(values.email)) next.email = 'Esse e-mail não parece válido (ex.: voce@email.com).';
-    if (values.password.length < MIN_PASSWORD) next.password = `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`;
-    if (values.confirm !== values.password) next.confirm = 'As senhas não são iguais.';
-    return next;
-  }
-
   async function handleSubmit() {
-    const found = validate();
+    const found = validateSignUp(values);
     setErrors(found);
     const count = Object.keys(found).length;
     if (count > 0) {
-      AccessibilityInfo.announceForAccessibility(
-        count === 1 ? 'Falta corrigir 1 campo.' : `Falta corrigir ${count} campos.`,
-      );
+      AccessibilityInfo.announceForAccessibility(fixFieldsMessage(count));
       return;
     }
     setLoading(true);
@@ -120,7 +104,7 @@ export function SignUpScreen({ navigation }: Props) {
               value={values.password}
               onChangeText={(v) => update('password', v)}
               error={errors.password}
-              helper={`Mínimo de ${MIN_PASSWORD} caracteres.`}
+              helper={`Mínimo de ${LIMITS.minPassword} caracteres.`}
               secureTextEntry
               autoComplete="password-new"
               textContentType="newPassword"

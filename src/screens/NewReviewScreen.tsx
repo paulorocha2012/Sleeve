@@ -20,10 +20,11 @@ import { FeedbackType, useFeedback } from '@/feedback/FeedbackContext';
 import { formatDay } from '@/utils/date';
 import { errorMessage } from '@/services/api';
 import { RootStackParamList, Verdict } from '@/types';
+import { LIMITS, reviewFormStatus } from '@/validation/forms';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'NewReview'>;
 
-const MAX_LENGTH = 500;
+const MAX_LENGTH = LIMITS.maxReviewText;
 /** Espera entre a última tecla e a gravação do rascunho, para não gravar a cada letra. */
 const DRAFT_DELAY_MS = 400;
 
@@ -69,21 +70,8 @@ export function NewReviewScreen({ route, navigation }: Props) {
   const [exit, setExit] = useState<ExitRequest | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const trimmed = text.trim();
-  const hasContent = verdict !== null || trimmed.length > 0;
-  const changed = editing && (verdict !== original.verdict || trimmed !== original.text);
-  const canSave = verdict !== null && trimmed.length > 0 && (!editing || changed);
-
-  const missing =
-    verdict === null && trimmed.length === 0
-      ? 'Escolha gostei ou não gostei e escreva sua crítica.'
-      : verdict === null
-        ? 'Falta escolher: gostei ou não gostei.'
-        : trimmed.length === 0
-          ? 'Falta escrever sua crítica.'
-          : editing && !changed
-            ? 'Nada mudou ainda.'
-            : null;
+  // Regras do formulário em `validation/forms.ts` (Etapa 8).
+  const { trimmed, hasContent, changed, canSave, missing } = reviewFormStatus({ verdict, text, original });
 
   // Rascunho: grava um pouco depois da última alteração. Se a pessoa apagar
   // tudo, o rascunho salvo também é removido.

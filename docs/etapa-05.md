@@ -42,7 +42,7 @@ estão em `docs/mockups/etapa-05/` (01 a 07).
 Com o servidor e o app rodando (seção 7):
 
 1. Na tela de Login, use a conta de demonstração **paulo@sleeve.app /
-   123456** (ou toque em "Criar conta" e cadastre outra).
+   (senha do `DEMO_PASSWORD`)** (ou toque em "Criar conta" e cadastre outra).
    - Teste antes uma senha errada: aparece "E-mail ou senha incorretos."
      embaixo do campo (`01-login-senha-errada.png`).
 2. O Feed abre com as avaliações vindas do servidor (`02-feed-do-servidor.png`).
@@ -59,7 +59,7 @@ Com o servidor e o app rodando (seção 7):
 7. Toque em **Apagar** → confirme (`06-confirmar-apagar.png`) → "Avaliação
    apagada" e o álbum volta a "Ainda sem avaliações" (`07-apagada.png`).
    Servidor: `DELETE /reviews/...`.
-8. (Social) Saia da conta, entre com **marina@sleeve.app / 123456** e veja
+8. (Social) Saia da conta, entre com **marina@sleeve.app / (senha do `DEMO_PASSWORD`)** e veja
    no Feed as avaliações do Paulo — sem botões de editar/apagar, porque não
    são dela.
 

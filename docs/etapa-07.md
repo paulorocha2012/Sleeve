@@ -268,7 +268,7 @@ npm start            # terminal 2 → QR code no Expo Go
 
 (Se o `npm install` reclamar de versões, rode `npx expo install --fix`.)
 
-Entre com **paulo@sleeve.app / 123456**.
+Entre com **paulo@sleeve.app / (senha do `DEMO_PASSWORD`)**.
 
 ### Roteiro de teste
 
@@ -299,7 +299,7 @@ Entre com **paulo@sleeve.app / 123456**.
 8. **Remover** — Configurações → Foto de perfil → **Remover foto** → volte
    ao Perfil: iniciais de novo, sem recarregar.
 9. **Uma foto por conta** — com foto, saia da conta e entre com
-   **marina@sleeve.app / 123456**: o perfil dela aparece com "MS". Saia e
+   **marina@sleeve.app / (senha do `DEMO_PASSWORD`)**: o perfil dela aparece com "MS". Saia e
    entre como Paulo: a foto dele volta.
 10. **Apagar meus dados** — Configurações → Apagar meus dados → a foto
     também é apagada.

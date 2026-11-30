@@ -113,8 +113,8 @@ estritamente binário.
 | 5 | **Primeira versão com backend** (Node + Express): contas com senha conferida no servidor e CRUD de avaliações compartilhado entre usuários | Arquitetura cliente-servidor, integração frontend/backend, tratamento de erros |
 | 6 | **Integração com serviço externo**: MusicBrainz (busca, detalhe, faixas, discografia) + Cover Art Archive (capas), com estados de carregamento/sucesso/erro/vazio | Comunicação com APIs externas, protocolo HTTP, tratamento de estados de rede |
 | 7 | **Estado global e recurso nativo**: foto de perfil pela câmera ou galeria, compartilhada entre Perfil, Configurações, Feed e Nova avaliação (`ProfilePhotoContext`) | Gerenciamento de estado global, recursos nativos do dispositivo, permissões |
-| 8 | Segurança (RLS, validação de entrada) e tratamento de erros em toda a app | Segurança, tratamento de erros |
-| 9 | Testes unitários e de componentes | Testes |
+| 8 | **Segurança, testes e qualidade de código**: nada sensível no código (`.env`), https fora do dev, token no SecureStore e com hash/validade no servidor, limite de login, servidor dividido em módulos, 161 testes automatizados (~95% de cobertura), ESLint + TypeScript | Segurança, testes automatizados, análise estática, organização do código |
+| 9 | A definir pelo enunciado da etapa (testes já entraram na Etapa 8) | — |
 | 10 | Otimização de listas/imagens e build de publicação (EAS) | Desempenho, preparação para publicação |
 | final | Revisão geral, documentação final e polimento | Todos os anteriores |
 

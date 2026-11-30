@@ -1,0 +1,12 @@
+# Saída de: npm run typecheck && npm run lint
+
+
+> sleeve@1.0.0 typecheck
+> tsc --noEmit
+
+
+> sleeve@1.0.0 lint
+> eslint .
+
+
+# (sem nenhuma linha de erro/aviso acima = nenhum problema encontrado)

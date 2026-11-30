@@ -1,15 +1,35 @@
 # Estrutura do código — Sleeve
 
 Mapa de onde fica cada coisa e por onde os dados passam. Atualizado a cada
-etapa (última revisão: Etapa 7).
+etapa (última revisão: Etapa 8).
 
 ## Pastas
 
 ```text
 App.tsx                      monta os Providers e o navegador
-server/                      backend (Etapa 5) — Node + Express
-├── index.js                 rotas: /auth/* e /reviews
-└── db.js                    lê/grava data.json, senha com hash, dados de exemplo
+.env.example                 modelo do .env do app (EXPO_PUBLIC_API_URL) — Etapa 8
+eslint.config.js             regras do ESLint (análise estática) — Etapa 8
+jest.config.js / jest.setup.js  configuração dos testes (app + servidor) — Etapa 8
+server/                      backend (Etapa 5) — Node + Express, dividido na Etapa 8
+├── index.js                 só lê o .env, abre o banco e liga o servidor (http ou https)
+├── .env.example             modelo das variáveis (o .env de verdade fica fora do Git)
+├── src/
+│   ├── app.js               monta o Express (sem ligar): middlewares + rotas
+│   ├── config.js            lê e confere as variáveis de ambiente
+│   ├── store.js             lê/grava data.json (ou só memória, nos testes)
+│   ├── seed.js              dados de exemplo (senha vem do DEMO_PASSWORD)
+│   ├── validation.js        regras de tudo que chega do app
+│   ├── security/
+│   │   ├── password.js      senha com scrypt (sal:hash)
+│   │   ├── tokens.js        token: só o hash SHA-256 + validade
+│   │   └── loginLimiter.js  bloqueio depois de várias senhas erradas
+│   ├── middleware/
+│   │   ├── auth.js          exige token válido (401)
+│   │   └── http.js          cabeçalhos de segurança, CORS, log, 404, erros
+│   └── routes/
+│       ├── auth.js          /auth/signup, /auth/login, /auth/logout
+│       └── reviews.js       /reviews (listar, criar, editar, apagar)
+└── __tests__/               testes do servidor (supertest)
 src/
 ├── navigation/
 │   └── RootNavigator.tsx    todas as rotas; espera os dados carregarem
@@ -41,20 +61,28 @@ src/
 │   ├── AlbumsContext.tsx       álbuns já abertos, salvos no aparelho (Etapa 6)
 │   └── ProfilePhotoContext.tsx foto de perfil, estado global (Etapa 7)
 ├── services/
+│   ├── endpoints.ts            endereços dos serviços + regra "só https fora do dev" (Etapa 8)
 │   ├── api.ts                  única função que faz HTTP para o backend (Etapa 5)
 │   ├── musicbrainz.ts          MusicBrainz + Cover Art Archive (Etapa 6)
 │   ├── photoPicker.ts          câmera e galeria do aparelho (Etapa 7)
 │   └── useRequest.ts           estados de uma consulta: carregando/sucesso/vazio/erro
 ├── storage/                 acesso ao armazenamento do aparelho (Etapa 4)
-│   ├── storage.ts              chaves + loadJSON / saveJSON
-│   └── usePersistentState.ts   useState que grava no aparelho
+│   ├── storage.ts              chaves + loadJSON / saveJSON (dados comuns, AsyncStorage)
+│   ├── usePersistentState.ts   useState que grava no aparelho
+│   ├── secureStorage.ts        credenciais no SecureStore (Keychain/Keystore) — Etapa 8
+│   └── useSecureSession.ts     sessão (token) no SecureStore + migração da antiga — Etapa 8
+├── validation/
+│   └── forms.ts                regras dos formulários (login, cadastro, avaliação) — Etapa 8
 ├── data/
 │   └── seed.ts                 dados de exemplo da primeira abertura (MBIDs reais)
 ├── feedback/
 │   └── FeedbackContext.tsx     avisos ("Avaliação publicada")
 ├── theme/colors.ts          cores, espaçamentos, tamanhos de toque, fontes
 ├── types/index.ts           tipos: Album, Track, Disc, Review, Draft, Listen, WantItem, rotas
-└── utils/date.ts            formatação de datas ("21 out") e durações ("4:05")
+├── utils/
+│   ├── date.ts                 formatação de datas ("21 out") e durações ("4:05")
+│   └── albumHistory.ts         linha do tempo e resumo do Detalhe do álbum (Etapa 8)
+└── **/__tests__/            testes do app, perto do código testado (Etapa 8)
 docs/                        documentação de cada etapa
 ```
 
@@ -62,7 +90,9 @@ Regra de separação: a **tela** decide o que mostrar e para onde ir, o
 **componente** decide como desenhar, o **state** guarda os dados, o
 **storage** grava e lê do aparelho, o **service** conversa com o servidor,
 com o MusicBrainz e com os recursos do aparelho (câmera/galeria),
-o **tema** guarda os valores visuais.
+o **tema** guarda os valores visuais, e as **regras** (validação, montagem
+da linha do tempo) ficam em funções puras fora das telas, em `validation/`
+e `utils/` (Etapa 8).
 
 ## Ordem dos Providers (App.tsx)
 
@@ -96,8 +126,9 @@ Exemplo com o backend: tocar em "Publicar" na Nova avaliação (Etapa 5).
 ```text
 NewReviewScreen     handleSave → await addReview(album, verdict, texto)
 ReviewsContext      api('/reviews', { method: 'POST', token, body: { album, verdict, text } })
-api.ts              fetch → http://<ip-do-pc>:3333/reviews
-server/index.js     auth (token) → valida → push em data.reviews → save()
+api.ts              confere https (fora do dev) → fetch → http://<ip-do-pc>:3333/reviews
+server/src/         middleware/auth.js (hash do token, validade) → routes/reviews.js
+                    → validation.js → push em data.reviews → store.save()
                     ← 201 + avaliação criada (id, data, autor)
 ReviewsContext      setReviews(prev => [criada, ...prev]) → cache no aparelho
 NewReviewScreen     fecha e mostra "Avaliação publicada"
@@ -134,6 +165,7 @@ ProfilePhotoMenu      aviso "Foto de perfil atualizada"
 E ao abrir o app:
 
 ```text
+useSecureSession    lê a sessão do SecureStore (e migra a antiga do AsyncStorage, Etapa 8)
 usePersistentState  loadJSON('sleeve:escutas', seed) → setValue + ready = true
 RootNavigator       espera auth, reviews e diary ficarem ready
                     → mostra Login (sem sessão) ou as abas (com sessão)
@@ -150,8 +182,12 @@ RootNavigator       espera auth, reviews e diary ficarem ready
 | Mudar o tempo de gravação do rascunho | `DRAFT_DELAY_MS` em `NewReviewScreen.tsx` |
 | Ver o que está gravado | web: ferramentas do navegador → Application → Local Storage |
 | Zerar os dados no celular | Configurações → "Apagar meus dados", ou desinstalar o app/limpar dados do Expo Go |
-| Nova rota no backend | `server/index.js` (`app.get/post/put/delete`) → função no context que chama `api(...)` |
-| Mudar a porta/endereço do servidor | `PORT` em `server/index.js` e em `src/services/api.ts`, ou `EXPO_PUBLIC_API_URL` no `.env` |
+| Nova rota no backend | arquivo em `server/src/routes/` (registrado em `server/src/app.js`) → regra em `validation.js` → função no context que chama `api(...)` → teste em `server/__tests__/` |
+| Mudar a porta/endereço do servidor | `PORT` no `server/.env` (e `DEV_API_PORT` em `src/services/endpoints.ts`), ou `EXPO_PUBLIC_API_URL` no `.env` do app |
+| Mudar a validade do token / o limite de login | `TOKEN_TTL_DAYS`, `LOGIN_MAX_ATTEMPTS`, `LOGIN_BLOCK_MINUTES` no `server/.env` |
+| Ligar o HTTPS do servidor | `TLS_CERT_FILE` e `TLS_KEY_FILE` no `server/.env` (ver `docs/etapa-08.md`) |
+| Mudar uma regra de formulário | `src/validation/forms.ts` (e a mesma regra em `server/src/validation.js`) |
+| Rodar testes / lint | `npm test`, `npm run test:coverage`, `npm run lint`, `npm run typecheck`, `npm run check` |
 | Zerar o banco do servidor | `npm --prefix server run reset` (apaga `server/data.json` e recria com os exemplos) |
 | Nova tela | tipo em `RootStackParamList` → arquivo em `screens/` → `Stack.Screen` no `RootNavigator` |
 | Nova consulta ao MusicBrainz | função em `services/musicbrainz.ts` usando `mbGet` → `useRequest(() => minhaFuncao(...), [deps])` na tela |

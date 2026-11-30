@@ -30,6 +30,12 @@ em texto escrita por quem avaliou.
   álbuns, avisos e, desde a Etapa 7, a foto de perfil.
 - **Recurso nativo** (Etapa 7): câmera e galeria (`expo-image-picker`) e
   arquivos do app (`expo-file-system`) para a foto de perfil.
+- **Segurança e qualidade** (Etapa 8): configuração sensível em `.env`
+  (fora do Git), token de sessão no **SecureStore** (Keychain/Keystore),
+  token com hash e validade no servidor, limite de tentativas de login,
+  https obrigatório fora do modo dev; **Jest** + Testing Library + supertest
+  (testes automatizados, cobertura mínima de 70%), **ESLint** e
+  **TypeScript** (`tsc`) como análise estática.
 
 Detalhes e justificativas técnicas completas em
 [`docs/proposta.md`](docs/proposta.md), [`docs/arquitetura.md`](docs/arquitetura.md)
@@ -39,7 +45,8 @@ e, para o que foi implementado em cada etapa, em
 [`docs/etapa-04.md`](docs/etapa-04.md) (persistência local),
 [`docs/etapa-05.md`](docs/etapa-05.md) (primeira versão com backend),
 [`docs/etapa-06.md`](docs/etapa-06.md) (integração com o MusicBrainz) e
-[`docs/etapa-07.md`](docs/etapa-07.md) (estado global e foto de perfil). O mapa do
+[`docs/etapa-07.md`](docs/etapa-07.md) (estado global e foto de perfil) e
+[`docs/etapa-08.md`](docs/etapa-08.md) (segurança, testes e qualidade). O mapa do
 código (pastas, caminho dos dados, onde mexer) está em
 [`docs/estrutura.md`](docs/estrutura.md).
 
@@ -53,14 +60,30 @@ rede Wi-Fi** (o app conversa com o servidor que roda no PC) e celular com
 ```bash
 npm install
 npm run server:install   # dependências do backend (pasta server/)
-npm --prefix server run reset   # só se você já rodou a Etapa 5: recria os dados de exemplo
+```
 
+Configure o servidor (Etapa 8 — nada sensível fica no código): copie
+`server/.env.example` para `server/.env` e defina pelo menos
+`DEMO_PASSWORD` (a senha das contas de demonstração). No PowerShell:
+
+```powershell
+Copy-Item server/.env.example server/.env
+notepad server/.env
+npm --prefix server run reset   # recria o banco com a senha nova (apaga os dados locais)
+```
+
+Depois, em dois terminais:
+
+```bash
 npm run server           # terminal 1: backend na porta 3333
 npm start                # terminal 2: app (Expo)
 ```
 
 O app descobre sozinho o IP do PC pelo Expo. Se precisar de outro
-endereço, crie um `.env` com `EXPO_PUBLIC_API_URL=http://<ip-do-pc>:3333`.
+endereço, crie um `.env` (modelo em `.env.example`) com
+`EXPO_PUBLIC_API_URL=http://<ip-do-pc>:3333`. Em desenvolvimento http é
+aceito; num build de produção o endereço precisa ser **https** (ver
+[`docs/etapa-08.md`](docs/etapa-08.md#2-comunicação-segura)).
 No Windows, permita o Node em **redes privadas** quando o firewall
 perguntar.
 
@@ -71,16 +94,35 @@ web (`npx expo install react-dom react-native-web @expo/metro-runtime`) e use
 `npm run web`.
 
 Contas de demonstração (criadas pelo servidor na primeira execução):
-**paulo@sleeve.app / 123456** e **marina@sleeve.app / 123456**. Também dá
-para criar conta pelo app. Para voltar o banco aos dados de exemplo:
-`npm --prefix server run reset`.
+**paulo@sleeve.app** e **marina@sleeve.app**, com a senha que você definiu
+em `DEMO_PASSWORD` no `server/.env`. Também dá para criar conta pelo app.
+Para voltar o banco aos dados de exemplo: `npm --prefix server run reset`.
 
 ## Instruções para teste
 
-Ainda não há testes automatizados (previstos para uma etapa futura — ver
-roadmap em `docs/arquitetura.md`). A verificação é manual; o roteiro
-completo de teste da navegação, incluindo teste com TalkBack/VoiceOver,
-fonte grande e "Reduzir movimento", está em
+### Testes automatizados e qualidade (Etapa 8)
+
+```bash
+npm install
+npm run server:install   # o supertest (testes do servidor) fica em server/
+
+npm test                 # roda todos os testes (app + servidor)
+npm run test:coverage    # testes + relatório de cobertura (mínimo 70%)
+npm run lint             # ESLint (análise estática)
+npm run typecheck        # compilador do TypeScript, sem gerar arquivos
+npm run check            # os três acima em sequência
+```
+
+Os testes não precisam de internet, de servidor ligado nem de celular: o
+app roda numa rede falsa e o servidor é testado com um banco só na memória.
+O relatório de cobertura em HTML fica em `coverage/index.html`. Resultados,
+arquivos testados e o que cada teste verifica em
+[`docs/etapa-08.md`](docs/etapa-08.md#4-testes-automatizados).
+
+### Roteiros manuais
+
+O roteiro completo de teste da navegação, incluindo teste com
+TalkBack/VoiceOver, fonte grande e "Reduzir movimento", está em
 [`docs/etapa-03.md`](docs/etapa-03.md#8-instruções-para-execução-e-teste-da-navegação).
 
 Backend (Etapa 5): fluxo completo criar → visualizar → editar → apagar,
@@ -106,6 +148,30 @@ fechar com rascunho (confirmação) → publicar (aviso "Avaliação publicada")
 → Perfil → toque numa capa → Configurações → Sair da conta.
 
 ## Funcionalidades implementadas
+
+### Etapa 8 — segurança, testes e qualidade de código
+
+- **Sem informação sensível no código**: porta, senha das contas de
+  demonstração, validade do token, limite de login, CORS e certificado
+  vêm do `server/.env` (fora do Git); modelos em `server/.env.example` e
+  `.env.example`.
+- **Comunicação segura**: MusicBrainz e Cover Art Archive sempre em https
+  (endereços centralizados em `src/services/endpoints.ts`); o app recusa
+  backend em http fora do modo dev; o servidor sobe em https quando recebe
+  certificado pelo `.env`.
+- **Tokens**: no aparelho, a sessão fica no **SecureStore**
+  (Keychain/Keystore) — a sessão antiga do AsyncStorage é migrada e
+  apagada; no servidor, só o **hash SHA-256** do token, com **validade**
+  (30 dias). Login com **limite de tentativas** (5 erros → 15 min).
+- **Servidor dividido por responsabilidade** (`server/src/`: config,
+  store, validação, segurança, middlewares, rotas) e montado separado de
+  onde é ligado, para os testes.
+- **Regras fora das telas**: validação de formulários em
+  `src/validation/forms.ts` e a linha do tempo do álbum em
+  `src/utils/albumHistory.ts`.
+- **161 testes automatizados** (unitários, de componentes, de telas e da
+  API) com **~95% de cobertura**; **ESLint** + **TypeScript** sem erros.
+- Detalhes em [`docs/etapa-08.md`](docs/etapa-08.md).
 
 ### Etapa 7 — estado global e recurso nativo
 
@@ -206,15 +272,20 @@ fechar com rascunho (confirmação) → publicar (aviso "Avaliação publicada")
 
 ## Funcionalidades previstas (próximas etapas)
 
-- Segurança e tratamento de erros, testes automatizados, otimização de
-  desempenho e build de publicação.
+- Otimização de desempenho e build de publicação (com o backend
+  publicado em https).
 
 Roadmap completo em [`docs/arquitetura.md`](docs/arquitetura.md#evolução-por-etapa-roadmap).
 
-## Limitações conhecidas (Etapa 7)
+## Limitações conhecidas (Etapa 8)
 
-- O servidor roda no PC: o celular precisa estar na mesma rede.
+- O servidor roda no PC: o celular precisa estar na mesma rede, e em
+  desenvolvimento a conexão com ele é http (https só com certificado no
+  `.env`; num build de produção o app exige https).
+- No navegador (`npm run web`) não existe SecureStore: lá a sessão fica no
+  armazenamento do navegador.
 - Escutas, "Quero ouvir", rascunhos e a foto de perfil continuam só no
   aparelho (outras pessoas não veem a sua foto).
 - MusicBrainz limitado a 1 requisição por segundo; sem cache das consultas.
-- Sem testes automatizados ainda.
+- Os bloqueios do limite de login ficam na memória do servidor
+  (reiniciar o servidor zera a contagem).

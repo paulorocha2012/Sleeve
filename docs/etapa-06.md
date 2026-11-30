@@ -363,7 +363,7 @@ de exemplo antigas pelas novas.
 
 ### Roteiro de teste
 
-Entre com **paulo@sleeve.app / 123456**.
+Entre com **paulo@sleeve.app / (senha do `DEMO_PASSWORD`)**.
 
 1. **Feed com dados do serviço** — os cartões mostram capas reais (Cover
    Art Archive). Clube da Esquina, In Rainbows e dont smile at me.

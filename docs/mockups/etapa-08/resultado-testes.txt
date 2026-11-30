@@ -1,0 +1,330 @@
+# Saída de: npm run test:coverage -- --verbose
+# Gerado em 30/11/2026 (Node v22.23.5, Jest 30.5.2)
+# Para reproduzir: npm install && npm run server:install && npm run test:coverage -- --verbose
+
+PASS app src/__tests__/reviews.flow.test.tsx (41.706 s)
+  detalhe do álbum
+    ✓ mostra dados, faixas e avaliações de outras pessoas (4204 ms)
+    ✓ registra escuta, guarda em Quero ouvir e remove a escuta (4545 ms)
+    ✓ abre outro álbum do artista (7560 ms)
+    ✓ MusicBrainz fora do ar: erro com "Tentar de novo" (4389 ms)
+  avaliação
+    ✓ publica uma avaliação nova (veredito + crítica) (4492 ms)
+    ✓ servidor fora do ar ao publicar: mantém o texto e mostra o erro (4388 ms)
+    ✓ guarda rascunho ao sair e recupera depois (4432 ms)
+    ✓ edita e apaga a própria avaliação (3314 ms)
+    ✓ descartar alterações da edição volta sem salvar (3220 ms)
+
+PASS app src/__tests__/search.flow.test.tsx
+  ✓ começa pedindo pelo menos 2 letras (170 ms)
+  ✓ filtra por tipo e manda o filtro para o MusicBrainz (726 ms)
+  ✓ sem resultado oferece limpar busca e filtros (1098 ms)
+  ✓ erro de conexão tem "Tentar de novo" (2180 ms)
+  ✓ o × limpa o texto digitado (60 ms)
+
+PASS app src/__tests__/profile.flow.test.tsx
+  Perfil
+    ✓ mostra números e filtra a grade (162 ms)
+  foto de perfil
+    ✓ escolhe da galeria e a foto passa a valer em todo lugar (528 ms)
+    ✓ câmera negada abre o diálogo com "Pedir de novo" (478 ms)
+    ✓ câmera negada de vez leva aos Ajustes (477 ms)
+    ✓ sem câmera no aparelho sugere a galeria (472 ms)
+    ✓ erro na galeria mostra a mensagem (473 ms)
+  Configurações
+    ✓ mostra a conta e o que está salvo no aparelho (70 ms)
+    ✓ apagar meus dados limpa avaliações, escutas e lista (100 ms)
+    ✓ cancelar não sai da conta (88 ms)
+    ✓ foto de perfil também pode ser trocada por aqui (494 ms)
+
+PASS server server/__tests__/reviews.routes.test.js
+  rotas de avaliações (/reviews)
+    ✓ GET /reviews lista o feed do mais recente para o mais antigo, sem login (67 ms)
+    ✓ DELETE /reviews/mine apaga só as avaliações de quem pediu (76 ms)
+    ✓ token vencido deixa de valer (78 ms)
+    POST /reviews
+      ✓ exige token (51 ms)
+      ✓ recusa token com formato errado (43 ms)
+      ✓ cria a avaliação com o resumo do álbum limpo (89 ms)
+      ✓ recusa álbum inválido (81 ms)
+      ✓ recusa veredito ou texto inválidos (93 ms)
+      ✓ não deixa avaliar o mesmo álbum duas vezes (121 ms)
+    PUT e DELETE /reviews/:id
+      ✓ o dono edita e apaga (104 ms)
+      ✓ outra pessoa recebe 403 (autorização) (79 ms)
+      ✓ avaliação inexistente dá 404 (74 ms)
+      ✓ edição com dados inválidos dá 400 (75 ms)
+  tratamento geral de HTTP
+    ✓ manda cabeçalhos de segurança e esconde o x-powered-by (2 ms)
+    ✓ responde ao preflight do CORS (2 ms)
+    ✓ JSON malformado vira 400 (3 ms)
+    ✓ corpo grande demais vira 413 (3 ms)
+    ✓ rota desconhecida vira 404 em JSON (1 ms)
+
+PASS server server/__tests__/auth.routes.test.js
+  rotas de conta (/auth)
+    POST /auth/signup
+      ✓ cria a conta e devolve usuário + token, sem a senha (82 ms)
+      ✓ guarda a senha como sal:hash, nunca em texto (75 ms)
+      ✓ guarda só o hash do token, não o token (73 ms)
+      ✓ recusa dados inválidos ({ name: 'A', email: 'a@a.com', password: 'abcdef' }) (37 ms)
+      ✓ recusa dados inválidos ({ name: 'Ana', email: 'sem-arroba', password: 'abcdef' }) (44 ms)
+      ✓ recusa dados inválidos ({ name: 'Ana', email: 'a@a.com', password: '123' }) (39 ms)
+      ✓ recusa e-mail já cadastrado (sem diferenciar maiúsculas) (44 ms)
+    POST /auth/login
+      ✓ entra com a senha das contas de demonstração vinda do .env (77 ms)
+      ✓ usa a mesma mensagem para e-mail inexistente e senha errada (78 ms)
+      ✓ recusa corpo sem e-mail/senha (42 ms)
+      ✓ bloqueia depois de várias senhas erradas, mesmo que a próxima esteja certa (160 ms)
+      ✓ o bloqueio de um e-mail não afeta outro (185 ms)
+    POST /auth/logout
+      ✓ invalida o token (78 ms)
+  contas de demonstração sem DEMO_PASSWORD
+    ✓ existem, mas ninguém consegue entrar nelas (74 ms)
+
+PASS app src/__tests__/auth.flow.test.tsx
+  login
+    ✓ mostra os erros dos campos sem chamar o servidor (41 ms)
+    ✓ senha errada aparece embaixo do campo Senha (28 ms)
+    ✓ sem conexão com o servidor mostra um aviso (22 ms)
+    ✓ entra, guarda a sessão no SecureStore e NÃO no AsyncStorage (73 ms)
+    ✓ manda o token no cabeçalho Authorization das rotas protegidas (101 ms)
+  sessão guardada
+    ✓ abre direto no Feed quando já existe sessão no SecureStore (22 ms)
+    ✓ move a sessão antiga do AsyncStorage (Etapas 5–7) para o SecureStore (34 ms)
+    ✓ descarta sessão antiga sem token (Etapa 4) e pede login (9 ms)
+    ✓ token recusado pelo servidor (vencido) desloga e volta ao login (96 ms)
+  cadastro
+    ✓ valida todos os campos (35 ms)
+    ✓ e-mail já usado aparece no campo E-mail (34 ms)
+    ✓ cria a conta e entra no app (49 ms)
+    ✓ erro de rede no cadastro vira aviso (31 ms)
+    ✓ "Já tenho conta" volta ao login (15 ms)
+
+PASS server server/__tests__/security.test.js
+  password (scrypt)
+    ✓ confere a senha certa e recusa a errada (110 ms)
+    ✓ gera hashes diferentes para a mesma senha (sal aleatório) (69 ms)
+    ✓ não quebra com valor guardado malformado (35 ms)
+  tokens de sessão
+    ✓ cria sessão guardando só o hash e encontra pelo token
+    ✓ sessão vencida não vale (1 ms)
+    ✓ endSession remove a sessão
+    ✓ readBearer só aceita "Bearer <64 hex>"
+    ✓ pruneSessions tira vencidas e as do formato antigo (token em texto) (1 ms)
+  limite de tentativas de login
+    ✓ bloqueia depois do máximo e libera quando o tempo passa
+    ✓ sucesso zera a contagem (1 ms)
+  config (.env)
+    ✓ usa valores padrão seguros quando nada foi definido
+    ✓ lê as variáveis definidas
+    ✓ recusa número inválido e certificado sem chave (3 ms)
+  store (data.json)
+    ✓ cria o arquivo na primeira vez e lê de volta depois (38 ms)
+    ✓ limpa sessões do formato antigo ao abrir (2 ms)
+  validação
+    ✓ cleanAlbum aceita null no ano e recusa ano absurdo
+    ✓ signUpError limita nome e senha longos
+  errorHandler
+    ✓ erro inesperado vira 500 genérico, sem detalhes internos (4 ms)
+
+PASS app src/components/__tests__/components.test.tsx
+  ✓ LikeToggle funciona como grupo de opções (3 ms)
+  ✓ Avatar mostra as iniciais por baixo da foto e fica fora do leitor de tela (2 ms)
+  ✓ InlineError mostra a mensagem e o botão de tentar de novo (2 ms)
+  PrimaryButton
+    ✓ chama onPress ao tocar (10 ms)
+    ✓ desabilitado não responde e avisa o leitor de tela (2 ms)
+    ✓ carregando troca o rótulo e fica ocupado (3 ms)
+  TextField
+    ✓ rótulo vira o nome acessível; erro aparece e vira a dica (5 ms)
+    ✓ mostra o texto de apoio e repassa foco/saída (2 ms)
+  ConfirmDialog
+    ✓ confirma, cancela e fecha tocando fora (21 ms)
+
+PASS app src/services/__tests__/musicbrainz.test.ts
+  MusicBrainz
+    ✓ busca com https, junta os créditos do artista e lê o ano (4 ms)
+    ✓ texto vazio nem chama a rede (1 ms)
+    ✓ detalhe escolhe a edição oficial em CD e o primeiro artista (1 ms)
+    ✓ sem edição em CD fica com a oficial mais antiga; sem créditos, "Artista desconhecido" (1 ms)
+    ✓ faixas separadas por disco, sem discos vazios (1 ms)
+    ✓ outros álbuns do artista: sem o atual, do mais novo para o mais antigo (1 ms)
+    ✓ 503 tenta de novo e depois desiste com mensagem clara (1 ms)
+    ✓ 404 e outros erros viram mensagens em português (9 ms)
+    ✓ capa vem da Cover Art Archive, em https (1 ms)
+
+PASS app src/services/__tests__/api.test.ts
+  ✓ errorMessage lida com qualquer valor (1 ms)
+  api()
+    ✓ manda JSON e o token no cabeçalho Authorization (1 ms)
+    ✓ sem token não manda Authorization
+    ✓ 204 devolve null
+    ✓ erro do servidor vira ApiError com a mensagem dele e o status
+    ✓ erro sem corpo JSON usa mensagem genérica (1 ms)
+    ✓ falha de rede vira ApiError com status 0
+    ✓ fora do modo dev, endereço http é bloqueado antes de sair qualquer dado (1 ms)
+
+PASS app src/validation/__tests__/forms.test.ts
+  ✓ fixFieldsMessage usa singular e plural (1 ms)
+  isValidEmail
+    ✓ aceita "voce@email.com"
+    ✓ aceita "  a@b.co  " (1 ms)
+    ✓ recusa ""
+    ✓ recusa "sem-arroba"
+    ✓ recusa "a@b" (1 ms)
+    ✓ recusa "a b@c.com"
+  validateLogin
+    ✓ pede e-mail e senha
+    ✓ avisa e-mail malformado (1 ms)
+    ✓ sem erros quando está tudo certo
+  validateSignUp
+    ✓ aceita dados válidos
+    ✓ aponta cada campo errado (1 ms)
+    ✓ limita o tamanho da senha (o servidor também limita)
+    ✓ pede o e-mail quando vazio
+  reviewFormStatus
+    ✓ nova avaliação vazia: não pode salvar e diz o que falta
+    ✓ falta só o veredito ou só a crítica
+    ✓ nova avaliação completa pode salvar (1 ms)
+    ✓ edição só pode salvar se algo mudou
+
+PASS app src/utils/__tests__/albumHistory.test.ts
+  ✓ listenSummary
+  ✓ verdictCounts (1 ms)
+  ✓ firstTracks corta a lista atravessando discos
+  buildHistory
+    ✓ junta tudo do mais recente para o mais antigo e marca a primeira escuta (8 ms)
+    ✓ sem nada, lista vazia (1 ms)
+  date
+    ✓ formata datas e durações
+    ✓ últimos meses terminam no mês atual (1 ms)
+
+PASS app src/storage/__tests__/storage.test.ts
+  AsyncStorage (dados comuns)
+    ✓ grava e lê JSON; chave inexistente devolve o padrão (1 ms)
+    ✓ JSON corrompido devolve o padrão sem quebrar o app
+    ✓ falha ao gravar só avisa (1 ms)
+  SecureStore (credenciais)
+    ✓ grava no SecureStore com acesso só com o aparelho desbloqueado (1 ms)
+    ✓ null apaga a credencial
+    ✓ erro do Keychain/Keystore vira "sem sessão" (1 ms)
+    ✓ no navegador (sem SecureStore) usa o AsyncStorage
+
+PASS app src/services/__tests__/photoPicker.test.ts
+  pickPhoto (recurso nativo)
+    ✓ câmera: pede permissão e copia a foto para Documentos (1 ms)
+    ✓ câmera negada informa se dá para pedir de novo (1 ms)
+    ✓ galeria não pede permissão; cancelar devolve "canceled" (1 ms)
+    ✓ deletePhoto ignora endereços que não são arquivos (1 ms)
+    no navegador
+      ✓ guarda o conteúdo em base64 (1 ms)
+      ✓ recusa imagem grande demais ou sem conteúdo (1 ms)
+      ✓ deletePhoto não faz nada (1 ms)
+
+PASS app src/services/__tests__/endpoints.test.ts
+  comunicação segura
+    ✓ serviços externos usam https
+    ✓ em produção recusa http
+    ✓ em produção aceita https
+    ✓ em desenvolvimento aceita http (servidor no computador, rede local)
+  resolveApiUrl
+    ✓ usa EXPO_PUBLIC_API_URL quando definida, sem barra no fim
+    ✓ no celular usa o IP do computador que roda o Expo
+    ✓ no navegador usa o host da página
+    ✓ sem nenhuma informação cai em localhost (1 ms)
+
+------------------------------|---------|----------|---------|---------|------------------------------------
+File                          | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                  
+------------------------------|---------|----------|---------|---------|------------------------------------
+All files                     |   94.85 |     86.5 |   90.56 |   96.25 |                                    
+ sleeve                       |     100 |      100 |     100 |     100 |                                    
+  App.tsx                     |     100 |      100 |     100 |     100 |                                    
+ sleeve/server/src            |     100 |    95.45 |     100 |     100 |                                    
+  app.js                      |     100 |        0 |     100 |     100 | 22                                 
+  config.js                   |     100 |    95.65 |     100 |     100 | 21                                 
+  seed.js                     |     100 |      100 |     100 |     100 |                                    
+  store.js                    |     100 |    92.85 |     100 |     100 | 25                                 
+  validation.js               |     100 |       98 |     100 |     100 | 47                                 
+ sleeve/server/src/middleware |     100 |      100 |     100 |     100 |                                    
+  auth.js                     |     100 |      100 |     100 |     100 |                                    
+  http.js                     |     100 |      100 |     100 |     100 |                                    
+ sleeve/server/src/routes     |     100 |    88.88 |     100 |     100 |                                    
+  auth.js                     |     100 |    88.88 |     100 |     100 | 26,39                              
+  reviews.js                  |     100 |    88.88 |     100 |     100 | 21,62                              
+ sleeve/server/src/security   |     100 |      100 |     100 |     100 |                                    
+  loginLimiter.js             |     100 |      100 |     100 |     100 |                                    
+  password.js                 |     100 |      100 |     100 |     100 |                                    
+  tokens.js                   |     100 |      100 |     100 |     100 |                                    
+ sleeve/src/components        |   91.95 |    82.87 |   86.11 |   92.68 |                                    
+  AlbumCover.tsx              |      80 |      100 |      50 |      80 | 52                                 
+  AlbumListItem.tsx           |     100 |       60 |     100 |     100 | 22-38,43                           
+  AlbumTimeline.tsx           |     100 |      100 |     100 |     100 |                                    
+  ArtistAlbums.tsx            |   84.61 |    66.66 |     100 |   84.61 | 28,31                              
+  Avatar.tsx                  |     100 |      100 |     100 |     100 |                                    
+  Chip.tsx                    |     100 |    72.72 |     100 |     100 | 39,41                              
+  ConfirmDialog.tsx           |   66.66 |      100 |      50 |   66.66 | 47                                 
+  EmptyState.tsx              |     100 |      100 |     100 |     100 |                                    
+  IconButton.tsx              |     100 |       75 |     100 |     100 | 38                                 
+  InlineError.tsx             |     100 |       50 |     100 |     100 | 20                                 
+  LikeToggle.tsx              |     100 |    77.77 |     100 |     100 | 57                                 
+  LoadingState.tsx            |     100 |      100 |     100 |     100 |                                    
+  PrimaryButton.tsx           |     100 |    87.87 |     100 |     100 | 54                                 
+  ProfilePhotoMenu.tsx        |   88.88 |    88.23 |      75 |   91.42 | 45,67,101                          
+  ProfileSummary.tsx          |     100 |    92.85 |     100 |     100 | 42                                 
+  ScreenContainer.tsx         |     100 |      100 |     100 |     100 |                                    
+  ScreenHeader.tsx            |     100 |    88.88 |     100 |     100 | 53                                 
+  SearchField.tsx             |   71.42 |       75 |      50 |   71.42 | 43-44                              
+  TextField.tsx               |     100 |      100 |     100 |     100 |                                    
+  TrackList.tsx               |    87.5 |     62.5 |      70 |   88.88 | 34,78-80                           
+  VerdictBadge.tsx            |     100 |      100 |     100 |     100 |                                    
+ sleeve/src/data              |     100 |      100 |     100 |     100 |                                    
+  seed.ts                     |     100 |      100 |     100 |     100 |                                    
+ sleeve/src/feedback          |   95.23 |    76.19 |   91.66 |   97.05 |                                    
+  FeedbackContext.tsx         |   95.23 |    76.19 |   91.66 |   97.05 | 128                                
+ sleeve/src/navigation        |   94.44 |       75 |   83.33 |   94.44 |                                    
+  RootNavigator.tsx           |   94.44 |       75 |   83.33 |   94.44 | 122                                
+ sleeve/src/screens           |   91.08 |    81.74 |   82.81 |   93.93 |                                    
+  AlbumDetailScreen.tsx       |      92 |    87.01 |   88.88 |   93.93 | 82,273,287,296                     
+  FeedScreen.tsx              |   84.21 |    68.75 |      75 |   88.88 | 57,79                              
+  LoginScreen.tsx             |    90.9 |    78.57 |   77.77 |   96.42 | 85                                 
+  NewReviewScreen.tsx         |   89.33 |    84.21 |   83.33 |   92.42 | 81-82,133-141,252                  
+  ProfileScreen.tsx           |   95.45 |    78.94 |   89.47 |   95.12 | 170-182                            
+  SearchScreen.tsx            |   95.34 |    88.88 |    87.5 |   97.29 | 67                                 
+  SettingsScreen.tsx          |   93.02 |    57.14 |   82.35 |    97.5 | 155                                
+  SignUpScreen.tsx            |   84.21 |       80 |   64.28 |   88.23 | 66,83,98,112                       
+ sleeve/src/services          |    98.7 |       84 |   95.65 |     100 |                                    
+  api.ts                      |   94.73 |    94.44 |      80 |     100 | 16                                 
+  endpoints.ts                |     100 |      100 |     100 |     100 |                                    
+  musicbrainz.ts              |   98.61 |    75.43 |   96.29 |     100 | 93-100,123,128,187-194,215,230-238 
+  photoPicker.ts              |     100 |     87.5 |     100 |     100 | 66,79,92                           
+  useRequest.ts               |     100 |     87.5 |     100 |     100 | 45-48                              
+ sleeve/src/state             |   92.18 |    87.67 |   95.29 |   93.28 |                                    
+  AlbumsContext.tsx           |   92.85 |    88.88 |     100 |   92.85 | 47                                 
+  AuthContext.tsx             |   91.66 |       75 |   85.71 |   95.45 | 65                                 
+  DiaryContext.tsx            |   97.67 |    91.66 |     100 |   96.42 | 82                                 
+  ProfilePhotoContext.tsx     |   92.85 |    88.23 |     100 |   95.83 | 71                                 
+  ReviewsContext.tsx          |   89.15 |    88.88 |    92.5 |   90.16 | 41,86,94-96,176                    
+ sleeve/src/storage           |   93.24 |    93.33 |   89.47 |   98.48 |                                    
+  secureStorage.ts            |     100 |      100 |     100 |     100 |                                    
+  storage.ts                  |     100 |      100 |     100 |     100 |                                    
+  usePersistentState.ts       |   93.33 |       75 |     100 |     100 | 20                                 
+  useSecureSession.ts         |   86.66 |    92.85 |   77.77 |   96.29 | 35                                 
+ sleeve/src/utils             |     100 |      100 |     100 |     100 |                                    
+  albumHistory.ts             |     100 |      100 |     100 |     100 |                                    
+  date.ts                     |     100 |      100 |     100 |     100 |                                    
+ sleeve/src/validation        |     100 |      100 |     100 |     100 |                                    
+  forms.ts                    |     100 |      100 |     100 |     100 |                                    
+------------------------------|---------|----------|---------|---------|------------------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 94.85% ( 1328/1400 )
+Branches     : 86.5% ( 846/978 )
+Functions    : 90.56% ( 403/445 )
+Lines        : 96.25% ( 1156/1201 )
+================================================================================
+Test Suites: 15 passed, 15 total
+Tests:       161 passed, 161 total
+Snapshots:   0 total
+Time:        53.761 s, estimated 54 s
+Ran all test suites in 2 projects.

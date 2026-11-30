@@ -111,3 +111,16 @@ Observações: o ambiente de gravação não tinha acesso ao MusicBrainz, por
 isso as capas aparecem com a inicial e o Detalhe mostra o aviso de
 conexão (estados da Etapa 6). A recusa da permissão da câmera só pode ser
 testada no celular (roteiro na seção 9 de `docs/etapa-07.md`).
+
+## Etapa 8 — Segurança, testes e qualidade de código
+
+A evidência principal é o próprio código (`server/src/`, `src/storage/secureStorage.ts`,
+`src/services/endpoints.ts`), os testes (`**/__tests__/`) e as configurações
+(`jest.config.js`, `eslint.config.js`, `.env.example`, `server/.env.example`).
+Tudo reproduzível com `npm run check` (ver `docs/etapa-08.md`, seção 7).
+
+- `mockups/etapa-08/resultado-testes.txt` — saída de `npm run test:coverage -- --verbose`:
+  15 arquivos de teste, 161 testes passando, cada um com o tempo, e a tabela de
+  cobertura arquivo por arquivo (94,85% das instruções; mínimo exigido: 70%).
+- `mockups/etapa-08/resultado-lint.txt` — saída de `npm run typecheck` e
+  `npm run lint` sem nenhum erro ou aviso.
